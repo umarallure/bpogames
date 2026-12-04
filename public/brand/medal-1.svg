@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" role="img" aria-label="1">
+  <circle r="96" fill="#0A1B3D"/>
+  <circle r="90" fill="none" stroke="#FCD116" stroke-width="12"/>
+  <circle r="82" fill="#0A1B3D"/>
+  <circle r="76" fill="none" stroke="#FCD116" stroke-width="1.6"/>
+  <polygon points="0,-62 15.52,-17.36 62.77,-16.4 25.11,12.16 38.79,57.4 0,30.4 -38.79,57.4 -25.11,12.16 -62.77,-16.4 -15.52,-17.36" fill="#FCD116" stroke="#0A1B3D" stroke-width="3" stroke-linejoin="round"/>
+  <text x="0" y="22" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-size="46" fill="#0A1B3D">1</text>
+</svg>

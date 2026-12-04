@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-navy: #0a1b3d;
+  --color-navy-2: #0f2552;
+  --color-gold: #fcd116;
+  --color-blue: #003893;
+  --color-red: #ce1126;
+  --color-pitch: #14a15b;
+  --color-paper: #fff9e6;
+  --color-ink: #0a1b3d;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+body {
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-body), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display), Impact, sans-serif;
+  letter-spacing: 0.01em;
+}
+
+/* Stadium floodlight glow used behind the hero */
+:root {
+  --stadium-glow:
+    radial-gradient(60% 50% at 50% -10%, rgba(252, 209, 22, 0.28), transparent 70%),
+    radial-gradient(40% 40% at 10% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+    radial-gradient(40% 40% at 90% 0%, rgba(255, 255, 255, 0.12), transparent 70%),
+    linear-gradient(180deg, #0a1b3d 0%, #081532 100%);
+}
+
+.stadium {
+  background: var(--stadium-glow);
+}
+
+/* pitch lines layered on top of the stadium glow */
+.stadium.pitch-lines {
+  background:
+    url("/brand/pitch-pattern.svg") 0 0 / 240px 240px,
+    var(--stadium-glow);
+}
+
+/* Colombian tricolour bar: yellow 50% / blue 25% / red 25% */
+.tricolor {
+  background: linear-gradient(
+    90deg,
+    var(--color-gold) 0 50%,
+    var(--color-blue) 50% 75%,
+    var(--color-red) 75% 100%
+  );
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.rise {
+  animation: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.rise-2 {
+  animation-delay: 0.12s;
+}
+.rise-3 {
+  animation-delay: 0.24s;
+}
+.spin-slow {
+  animation: spin-slow 40s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .rise,
+  .spin-slow {
+    animation: none;
+  }
+}
+
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details[open] .faq-plus {
+  transform: rotate(45deg);
+}
+
+/* Visible keyboard focus everywhere: blue on light surfaces, gold on dark ones */
+:focus-visible {
+  outline: 3px solid var(--color-blue);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.stadium :focus-visible,
+header :focus-visible,
+aside :focus-visible {
+  outline-color: var(--color-gold);
+}

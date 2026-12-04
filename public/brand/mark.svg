@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" role="img" aria-label="BPO Games Colombia">
+  <circle r="96" fill="#0A1B3D"/>
+  <circle r="90" fill="none" stroke="#FCD116" stroke-width="12" stroke-dasharray="282.74 565.49" transform="rotate(180)"/><circle r="90" fill="none" stroke="#003893" stroke-width="12" stroke-dasharray="141.37 565.49" transform="rotate(0)"/><circle r="90" fill="none" stroke="#CE1126" stroke-width="12" stroke-dasharray="141.37 565.49" transform="rotate(90)"/>
+  <circle r="82" fill="#0A1B3D"/>
+  <circle r="78" fill="none" stroke="#FCD116" stroke-width="1.6" opacity=".9"/>
+  <polygon points="60.3,0 74.3,7 74.3,-7" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/><polygon points="-60.3,0 -74.3,-7 -74.3,7" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/><polygon points="0,60.3 -7,74.3 7,74.3" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linejoin="round"/>
+  <polygon points="0,-75 3.06,-66.21 12.36,-66.02 4.95,-60.39 7.64,-51.48 0,-56.8 -7.64,-51.48 -4.95,-60.39 -12.36,-66.02 -3.06,-66.21" fill="#FCD116" stroke="#0A1B3D" stroke-width="1.5" stroke-linejoin="round"/>
+  <g transform="translate(0,6)"><g>
+    <clipPath id="bm"><circle r="44"/></clipPath>
+    <circle r="44" fill="#FFFFFF"/>
+    <g clip-path="url(#bm)" fill="#0A1B3D" stroke="#0A1B3D" stroke-width="2.1" stroke-linejoin="round">
+      <polygon points="0,-16.26 15.47,-5.02 9.56,13.16 -9.56,13.16 -15.47,-5.02"/><polygon points="0,-34.43 -16.37,-46.33 -10.12,-65.58 10.12,-65.58 16.37,-46.33"/><polygon points="32.75,-10.64 39,-29.89 59.24,-29.89 65.5,-10.64 49.12,1.26"/><polygon points="20.24,27.86 40.48,27.86 46.74,47.11 30.36,59 13.99,47.11"/><polygon points="-20.24,27.86 -13.99,47.11 -30.36,59 -46.74,47.11 -40.48,27.86"/><polygon points="-32.75,-10.64 -49.12,1.26 -65.5,-10.64 -59.24,-29.89 -39,-29.89"/>
+      <g fill="none" stroke-linecap="round"><line x1="0" y1="-16.26" x2="0" y2="-32.52"/><line x1="15.47" y1="-5.02" x2="30.93" y2="-10.05"/><line x1="9.56" y1="13.16" x2="19.12" y2="26.31"/><line x1="-9.56" y1="13.16" x2="-19.12" y2="26.31"/><line x1="-15.47" y1="-5.02" x2="-30.93" y2="-10.05"/></g>
+    </g>
+    <circle r="44" fill="none" stroke="#FFFFFF" stroke-width="3.35"/>
+  </g></g>
+</svg>

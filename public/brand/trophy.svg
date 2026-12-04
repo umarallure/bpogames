@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 260" role="img" aria-label="Trofeo">
+  <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#E8B400"/><stop offset=".45" stop-color="#FCD116"/><stop offset="1" stop-color="#D49A00"/></linearGradient></defs>
+  <path d="M60 30h80v62c0 26-18 44-40 44S60 118 60 92z" fill="url(#g)"/>
+  <path d="M60 44H28c0 34 14 50 38 54M140 44h32c0 34-14 50-38 54" fill="none" stroke="url(#g)" stroke-width="10" stroke-linecap="round"/>
+  <path d="M92 134h16v34H92z" fill="url(#g)"/>
+  <path d="M70 168h60l8 26H62z" fill="#003893"/>
+  <rect x="52" y="194" width="96" height="30" rx="4" fill="#CE1126"/>
+  <rect x="52" y="194" width="96" height="8" fill="#FCD116"/>
+  <circle cx="100" cy="84" r="26" fill="#FFFFFF"/>
+  <g transform="translate(100,84) scale(.56)" fill="#0A1B3D"><polygon points="0,-17 16.17,-5.25 9.99,13.75 -9.99,13.75 -16.17,-5.25"/></g>
+  <polygon points="100,45 102.59,52.44 110.46,52.6 104.18,57.36 106.47,64.9 100,60.4 93.53,64.9 95.82,57.36 89.54,52.6 97.41,52.44" fill="#0A1B3D" opacity=".0"/>
+</svg>
