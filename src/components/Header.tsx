@@ -37,12 +37,9 @@ export function Header({ t, lang }: { t: Dict; lang: Locale }) {
           ))}
         </nav>
         <div className="flex items-center gap-3" data-lang={lang}>
-          <a href={`/${lang}/portal/login`} className="font-display text-base font-semibold uppercase tracking-wider text-white/80 transition hover:text-gold">
-            {t.ui.signIn}
-          </a>
           <LangSwitch t={t} />
-          <Button href="#contacto" className="!px-4 !py-2 !text-base whitespace-nowrap">
-            {t.hero.primary}
+          <Button href={`/${lang}/portal/login`} className="!px-4 !py-2 !text-base whitespace-nowrap">
+            {t.ui.signIn}
           </Button>
         </div>
       </Container>

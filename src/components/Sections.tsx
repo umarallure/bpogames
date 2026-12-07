@@ -205,7 +205,7 @@ export function Contact({ t }: { t: Dict }) {
         <h2 className="font-display mx-auto max-w-3xl text-5xl font-extrabold uppercase leading-[0.95] sm:text-6xl">{contact.title}</h2>
         <p className="mx-auto mt-5 max-w-xl text-lg text-white/80">{contact.text}</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <Button href={site.whatsapp}>{contact.primary}</Button>
+          <Button href={`/${t.ui.switchToCode === "en" ? "es" : "en"}/portal/login`}>{contact.primary}</Button>
           <Button href={`mailto:${site.email}`} variant="ghost">
             {contact.secondary}
           </Button>

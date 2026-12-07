@@ -25,11 +25,11 @@ const nav: Dict["nav"] = [
 ];
 
 const hero: Dict["hero"] = {
-  badge: "Registration open · 2027 Season",
+  badge: "2027 Season",
   title: ["The league of", "Colombia's BPOs"],
   subtitle:
     "Your contact center against the best in the country. Knockout format, daily results and cash prizes. Here the biggest doesn't win: the best player does.",
-  primary: "Register my BPO",
+  primary: "Enter the portal",
   secondary: "See how it works",
   chips: ["16 teams", "6 weeks of competition", "Cash prizes"],
 };
@@ -46,7 +46,7 @@ const how: Dict["how"] = {
   title: "A knockout tournament, just like the World Cup",
   lead: "Every BPO is a club. Every business day is a match. Results come from your team's real sales.",
   steps: [
-    { n: "1", title: "Register your BPO", text: "Enter your center's name and crest, and receive your access pass." },
+    { n: "1", title: "Sign in with your pass", text: "The league gives each BPO its login. Sign in and set your team's crest." },
     { n: "2", title: "Play every day", text: "Monday to Friday your team faces its bracket rival. Every day won is worth 1 point." },
     { n: "3", title: "Reach the final", text: "The first to 3 points moves on. Reach 3 defeats and you're out." },
   ],
@@ -92,7 +92,7 @@ const rules: Dict["rules"] = {
     {
       title: "Requirements to take part",
       items: [
-        "Registration completed and paid before the deadline.",
+        "An access pass issued by the league.",
         "A minimum of monthly sales to be eligible for cash prizes.",
         "Acceptance of the league's official rulebook.",
       ],
@@ -117,7 +117,7 @@ const schedule: Dict["schedule"] = {
   title: "The road to the final",
   lead: "Dates to be confirmed. We'll let you know well in advance.",
   phases: [
-    { name: "Registration", detail: "Register your BPO and get your pass", when: "Open" },
+    { name: "Passes", detail: "Each BPO receives its login", when: "Now" },
     { name: "Qualifying week", detail: "Try the system before the first match", when: "TBC" },
     { name: "Round of 16", detail: "16 → 8 teams", when: "TBC" },
     { name: "Quarter-finals", detail: "8 → 4 teams", when: "TBC" },
@@ -133,16 +133,16 @@ const faq: Dict["faq"] = {
     { q: "Who can take part?", a: "Any BPO or contact center that sells by phone, whatever its size. Each center competes as a club under its own name." },
     { q: "How are matches decided?", a: "Each business day is a match won with the team's sales results. The first to win 3 days moves on." },
     { q: "Does my small team stand a chance against a big one?", a: "Yes. The score is adjusted to team size to reward performance, not just volume." },
-    { q: "What does my BPO see once registered?", a: "A private space with your name and crest: your scoreboard, your bracket, your next rival and your agent ranking. Your center's data is not visible to others." },
-    { q: "How do I pay the registration fee?", a: "When you register we contact you to confirm payment and activate your pass. Payment methods will be published before registration closes." },
+    { q: "What does my BPO see after signing in?", a: "A private space with your name and crest: your scoreboard, your bracket, your next rival and your agent ranking. Your center's data is not visible to others." },
+    { q: "How do I get my login?", a: "The league creates it and sends it to your BPO. There is no public sign-up. Write to us if you haven't received yours." },
     { q: "What happens if my team is eliminated?", a: "You keep access to your space and your history for the whole season." },
   ],
 };
 
 const contact: Dict["contact"] = {
   title: "Ready to step onto the pitch?",
-  text: "Register your BPO today or write to us if you have questions. Spots are limited to 16 teams.",
-  primary: "Register my BPO on WhatsApp",
+  text: "Sign in with your BPO's pass, or write to us if you have questions.",
+  primary: "Enter the portal",
   secondary: "Send an email",
 };
 

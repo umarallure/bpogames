@@ -17,7 +17,7 @@ export function Hero({ t }: { t: Dict }) {
           </h1>
           <p className="rise rise-2 mt-6 max-w-xl text-lg text-white/80 sm:text-xl">{hero.subtitle}</p>
           <div className="rise rise-3 mt-8 flex flex-col gap-4 sm:flex-row">
-            <Button href="#contacto">{hero.primary}</Button>
+            <Button href={`/${t.ui.switchToCode === "en" ? "es" : "en"}/portal/login`}>{hero.primary}</Button>
             <Button href="#como-funciona" variant="ghost">
               {hero.secondary}
             </Button>

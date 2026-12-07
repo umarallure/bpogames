@@ -26,11 +26,11 @@ export const nav = [
 ];
 
 export const hero = {
-  badge: "Inscripciones abiertas · Temporada 2027",
+  badge: "Temporada 2027",
   title: ["La liga de los", "BPO de Colombia"],
   subtitle:
     "Tu centro de contacto contra los mejores del país. Eliminación directa, resultados diarios y premios en efectivo. Aquí no gana el más grande: gana el que mejor juega.",
-  primary: "Inscribir mi BPO",
+  primary: "Entrar al portal",
   secondary: "Ver cómo funciona",
   chips: ["16 equipos", "6 semanas de competencia", "Premios en efectivo"],
 };
@@ -49,8 +49,8 @@ export const how = {
   steps: [
     {
       n: "1",
-      title: "Inscribe tu BPO",
-      text: "Registra el nombre y el escudo de tu centro y recibe tu pase de acceso.",
+      title: "Entra con tu pase",
+      text: "La liga entrega a cada BPO su acceso. Inicia sesión y elige el escudo de tu equipo.",
     },
     {
       n: "2",
@@ -105,7 +105,7 @@ export const rules = {
     {
       title: "Requisitos para participar",
       items: [
-        "Inscripción completada y pagada antes del cierre.",
+        "Un pase de acceso entregado por la liga.",
         "Un mínimo de ventas mensuales para ser elegible a premios en efectivo.",
         "Aceptar el reglamento oficial de la liga.",
       ],
@@ -130,7 +130,7 @@ export const schedule = {
   title: "El camino a la final",
   lead: "Fechas por confirmar. Te avisaremos con tiempo.",
   phases: [
-    { name: "Inscripciones", detail: "Registra tu BPO y recibe tu pase", when: "Abiertas" },
+    { name: "Pases", detail: "Cada BPO recibe su acceso", when: "Ahora" },
     { name: "Semana de clasificación", detail: "Prueba el sistema antes del primer partido", when: "Por confirmar" },
     { name: "Octavos de final", detail: "16 → 8 equipos", when: "Por confirmar" },
     { name: "Cuartos de final", detail: "8 → 4 equipos", when: "Por confirmar" },
@@ -146,16 +146,16 @@ export const faq = {
     { q: "¿Quién puede participar?", a: "Cualquier BPO o centro de contacto que venda por teléfono, sin importar su tamaño. Cada centro compite como un club con su propio nombre." },
     { q: "¿Cómo se deciden los partidos?", a: "Cada día hábil es un partido que se gana con los resultados de ventas del equipo. El primero en acumular 3 días ganados avanza." },
     { q: "¿Mi equipo pequeño tiene opciones contra uno grande?", a: "Sí. El marcador se ajusta al tamaño del equipo para premiar el rendimiento y no solo el volumen." },
-    { q: "¿Qué ve mi BPO una vez inscrito?", a: "Un espacio privado con tu nombre y escudo: tu marcador, tu llave, tu próximo rival y el ranking de tus agentes. Los datos de tu centro no son visibles para otros." },
-    { q: "¿Cómo pago la inscripción?", a: "Al inscribirte te contactamos para confirmar el pago y activar tu pase. Los medios de pago se publicarán antes del cierre de inscripciones." },
+    { q: "¿Qué ve mi BPO al iniciar sesión?", a: "Un espacio privado con tu nombre y escudo: tu marcador, tu llave, tu próximo rival y el ranking de tus agentes. Los datos de tu centro no son visibles para otros." },
+    { q: "¿Cómo obtengo mi acceso?", a: "La liga lo crea y se lo envía a tu BPO. No hay registro público. Escríbenos si aún no has recibido el tuyo." },
     { q: "¿Qué pasa si mi equipo es eliminado?", a: "Conservas el acceso a tu espacio y a tu historial durante toda la temporada." },
   ],
 };
 
 export const contact = {
   title: "¿Listo para saltar a la cancha?",
-  text: "Inscribe tu BPO hoy o escríbenos si tienes preguntas. Los cupos son limitados a 16 equipos.",
-  primary: "Inscribir mi BPO por WhatsApp",
+  text: "Entra con el pase de tu BPO o escríbenos si tienes preguntas.",
+  primary: "Entrar al portal",
   secondary: "Escribir por correo",
 };
 

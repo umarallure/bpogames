@@ -28,7 +28,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
 
   return (
     <>
-      <PageHead title={`${p.dash.hello}, ${bpo.name}`} lead={`${bpo.city} · ${p.dash.plan} ${p.plans[bpo.plan]} · ${bpo.agentCount} ${p.dash.agents}`} />
+      <PageHead title={`${p.dash.hello}, ${bpo.name}`} lead={[bpo.city, `${p.dash.plan} ${p.plans[bpo.plan]}`, `${bpo.agentCount} ${p.dash.agents}`].filter(Boolean).join(" · ")} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label={p.dash.position} value={`#${pos}`} sub={`${p.dash.tableTitle}`} />

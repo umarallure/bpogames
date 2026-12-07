@@ -15,7 +15,7 @@ function Row({ b, actions, note, lang, p }: { b: Bpo; actions: { status: BpoStat
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold">{b.name}</p>
         <p className="text-sm text-navy/60">
-          {b.city} · {p.plans[b.plan]} · {b.agentCount} {p.dash.agents} · {p.admin.bpos.joined} {b.joined}
+          {[b.city, p.plans[b.plan], `${b.agentCount} ${p.dash.agents}`, `${p.admin.bpos.joined} ${b.joined}`].filter(Boolean).join(" · ")}
         </p>
       </div>
       {note && <span className="rounded-full bg-gold/30 px-3 py-0.5 text-sm font-bold">{note}</span>}
