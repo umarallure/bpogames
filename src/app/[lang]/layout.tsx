@@ -24,7 +24,15 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     description: ui.metaDescription,
     icons: { icon: "/brand/mark.svg" },
     alternates: { languages: { es: "/es", en: "/en" } },
-    openGraph: { title: ui.metaTitle, description: ui.metaDescription, locale: ui.ogLocale, type: "website", siteName: "BPO Games Colombia" }, // image: ./opengraph-image.tsx
+    openGraph: {
+      title: ui.metaTitle,
+      description: ui.metaDescription,
+      locale: ui.ogLocale,
+      type: "website",
+      siteName: "BPO Games Colombia",
+      // Shown when a link is shared. Plain 1200x630 PNGs (apps ignore SVG); they carry the hero text, so redo them if it changes.
+      images: [{ url: `/og/${lang}.png`, width: 1200, height: 630, type: "image/png", alt: "BPO Games Colombia" }],
+    },
     twitter: { card: "summary_large_image" },
   };
 }
