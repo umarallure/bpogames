@@ -2,7 +2,6 @@ import type { Locale } from "./i18n";
 
 const es = {
   brand: "Portal de la liga",
-  demoBadge: "Datos de ejemplo",
   nav: { dashboard: "Mi BPO", bracket: "Llave", agents: "Agentes", profile: "Perfil", adminHome: "Resumen", adminBpos: "BPO inscritos", adminResults: "Resultados", adminBracket: "Sorteo y llave", signOut: "Salir", backToSite: "Ir al sitio" },
   login: {
     title: "Entra a tu cancha",
@@ -139,7 +138,6 @@ export type PortalDict = typeof es;
 
 const en: PortalDict = {
   brand: "League portal",
-  demoBadge: "Sample data",
   nav: { dashboard: "My BPO", bracket: "Bracket", agents: "Agents", profile: "Profile", adminHome: "Overview", adminBpos: "Registered BPOs", adminResults: "Results", adminBracket: "Draw & bracket", signOut: "Sign out", backToSite: "Back to site" },
   login: {
     title: "Step onto your pitch",

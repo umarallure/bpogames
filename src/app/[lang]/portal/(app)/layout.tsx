@@ -72,12 +72,12 @@ export default async function PortalLayout({ children, params }: { children: Rea
                 <button className="font-display w-full rounded-lg border border-white/30 px-3 py-1.5 text-sm font-bold uppercase tracking-wider transition hover:border-gold hover:text-gold">{p.nav.signOut}</button>
               </form>
             </div>
-            <p className="hidden rounded-lg bg-gold/15 px-3 py-2 text-center text-xs font-bold text-gold lg:block">{p.demoBadge}</p>
           </div>
         </div>
       </aside>
       <main className="min-w-0 px-4 py-8 sm:px-8 lg:py-10">
-        <div className="mx-auto max-w-5xl">{children}</div>
+        {/* the two-sided bracket (data-wide) needs the whole width */}
+        <div className="mx-auto max-w-5xl has-[[data-wide]]:max-w-[100rem]">{children}</div>
       </main>
     </div>
   );
