@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
     description: ui.metaDescription,
     icons: { icon: "/brand/mark.svg" },
     alternates: { languages: { es: "/es", en: "/en" } },
-    openGraph: { title: ui.metaTitle, description: ui.metaDescription, locale: ui.ogLocale, type: "website", images: ["/brand/mark.svg"] },
+    openGraph: { title: ui.metaTitle, description: ui.metaDescription, locale: ui.ogLocale, type: "website", siteName: "BPO Games Colombia" }, // image: ./opengraph-image.tsx
+    twitter: { card: "summary_large_image" },
   };
 }
 
