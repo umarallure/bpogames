@@ -20,14 +20,15 @@ export function Shell({ initialCollapsed, labels, menu, children }: { initialCol
 
   return (
     <div data-collapsed={collapsed} className="group/shell min-h-screen bg-paper lg:grid lg:grid-cols-[17rem_1fr] lg:data-[collapsed=true]:grid-cols-[4.75rem_1fr]">
-      <aside className="bg-navy text-white lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
-        <div className="tricolor h-1.5" />
-        <div className="hidden justify-end px-3 pt-3 lg:flex lg:group-data-[collapsed=true]/shell:justify-center">
+      <aside className="bg-navy text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto">
+        <div className="tricolor h-1.5 shrink-0" />
+        {menu}
+        {/* mt-auto pins the toggle to the bottom of the menu */}
+        <div className="mt-auto hidden justify-end border-t border-white/10 p-3 lg:flex lg:group-data-[collapsed=true]/shell:justify-center">
           <button type="button" onClick={toggle} aria-expanded={!collapsed} aria-label={label} title={label} className="rounded-lg border border-white/30 p-2 transition hover:border-gold hover:text-gold">
             <Icon name={collapsed ? "panel-left-open" : "panel-left-close"} />
           </button>
         </div>
-        {menu}
       </aside>
       {children}
     </div>
