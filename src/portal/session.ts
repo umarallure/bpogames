@@ -25,7 +25,7 @@ export async function requireSession(lang: string): Promise<Session> {
 
 export async function requireBpo(lang: string) {
   const s = await requireSession(lang);
-  if (s.role !== "bpo") redirect(`/${lang}/portal/admin`);
+  if (s.role !== "bpo") redirect(`/${lang}/portal/admin/bracket`);
   return s.bpo;
 }
 

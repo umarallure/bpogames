@@ -10,7 +10,7 @@ export default async function Login({ params, searchParams }: { params: Promise<
   if (!isLocale(lang)) notFound();
   const sp = await searchParams;
   const session = await getSession();
-  if (session) redirect(session.role === "admin" ? `/${lang}/portal/admin` : `/${lang}/portal`);
+  if (session) redirect(session.role === "admin" ? `/${lang}/portal/admin/bracket` : `/${lang}/portal`);
   const p = getPortalDict(lang);
   const other = lang === "es" ? "en" : "es";
 

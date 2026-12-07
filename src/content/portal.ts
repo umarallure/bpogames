@@ -2,7 +2,7 @@ import type { Locale } from "./i18n";
 
 const es = {
   brand: "Portal de la liga",
-  nav: { dashboard: "Mi BPO", bracket: "Llave", agents: "Agentes", profile: "Perfil", adminHome: "Resumen", adminBpos: "BPO inscritos", adminResults: "Resultados", adminBracket: "Sorteo y llave", signOut: "Salir", backToSite: "Ir al sitio" },
+  nav: { dashboard: "Mi posición", bracket: "Llave", agents: "Agentes", profile: "Perfil", adminHome: "Resumen", adminBpos: "BPO inscritos", adminResults: "Resultados", adminBracket: "Sorteo y llave", signOut: "Salir", collapse: "Contraer menú", expand: "Abrir menú", backToSite: "Ir al sitio" },
   login: {
     title: "Entra a tu cancha",
     lead: "Accede con el pase de tu BPO.",
@@ -138,7 +138,7 @@ export type PortalDict = typeof es;
 
 const en: PortalDict = {
   brand: "League portal",
-  nav: { dashboard: "My BPO", bracket: "Bracket", agents: "Agents", profile: "Profile", adminHome: "Overview", adminBpos: "Registered BPOs", adminResults: "Results", adminBracket: "Draw & bracket", signOut: "Sign out", backToSite: "Back to site" },
+  nav: { dashboard: "My Position", bracket: "Bracket", agents: "Agents", profile: "Profile", adminHome: "Overview", adminBpos: "Registered BPOs", adminResults: "Results", adminBracket: "Draw & bracket", signOut: "Sign out", collapse: "Collapse menu", expand: "Expand menu", backToSite: "Back to site" },
   login: {
     title: "Step onto your pitch",
     lead: "Sign in with your BPO's pass.",

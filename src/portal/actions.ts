@@ -24,7 +24,7 @@ export async function loginAction(f: FormData) {
     await sb.auth.signOut({ scope: "local" });
     redirect(`/${l}/portal/login?err=noaccess`);
   }
-  redirect(session.role === "admin" ? `/${l}/portal/admin` : `/${l}/portal`);
+  redirect(session.role === "admin" ? `/${l}/portal/admin/bracket` : `/${l}/portal`);
 }
 
 export async function logoutAction(f: FormData) {
