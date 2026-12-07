@@ -14,6 +14,7 @@ export interface Bpo {
   agentCount: number;
   status: BpoStatus;
   color: string; // crest colour
+  icon: string; // crest icon name, see components/portal/crest-icons
   contact: string;
   email: string;
   joined: string;
@@ -110,6 +111,7 @@ interface BpoRow {
   agent_count: number;
   status: BpoStatus;
   color: string;
+  icon: string;
   joined: string;
   bpo_contacts?: { contact: string; email: string } | null;
 }
@@ -121,6 +123,7 @@ const toBpo = (r: BpoRow): Bpo => ({
   agentCount: r.agent_count,
   status: r.status,
   color: r.color,
+  icon: r.icon,
   joined: r.joined,
   contact: r.bpo_contacts?.contact ?? "",
   email: r.bpo_contacts?.email ?? "",

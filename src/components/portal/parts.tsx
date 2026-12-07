@@ -1,7 +1,9 @@
-import type { ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import type { Bpo, Match } from "@/portal/db";
+import { CREST_ICONS } from "./crest-icons";
 
-export function Crest({ bpo, size = 44 }: { bpo: Pick<Bpo, "name" | "color">; size?: number }) {
+export function Crest({ bpo, size = 44 }: { bpo: Pick<Bpo, "name" | "color" | "icon">; size?: number }) {
+  const icon = CREST_ICONS[bpo.icon]; // a BPO without one shows its initials
   const initials = bpo.name
     .split(/\s+/)
     .filter(Boolean)
@@ -16,7 +18,13 @@ export function Crest({ bpo, size = 44 }: { bpo: Pick<Bpo, "name" | "color">; si
       className="font-display grid shrink-0 place-items-center rounded-full font-extrabold ring-2 ring-navy/80"
       style={{ width: size, height: size, background: bpo.color, color: light ? "#0A1B3D" : "#fff", fontSize: size * 0.4, boxShadow: "inset 0 0 0 3px rgba(255,255,255,.35)" }}
     >
-      {initials}
+      {icon ? (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+          {icon.map(([tag, attrs], i) => createElement(tag, { ...attrs, key: i }))}
+        </svg>
+      ) : (
+        initials
+      )}
     </span>
   );
 }
