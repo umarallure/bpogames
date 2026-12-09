@@ -18,7 +18,8 @@ export default async function PortalLayout({ children, params }: { children: Rea
   const t = getDict(lang);
   const session = await requireSession(lang);
   const base = `/${lang}/portal`;
-  const collapsed = (await cookies()).get("bpg-menu")?.value === "closed";
+  // the menu starts folded; it opens only once the user has opened it
+  const collapsed = (await cookies()).get("bpg-menu")?.value !== "open";
 
   // the bracket is the first page for everyone
   const items: { href: string; label: string; icon: IconName }[] =
@@ -43,7 +44,7 @@ export default async function PortalLayout({ children, params }: { children: Rea
       initialCollapsed={collapsed}
       labels={{ collapse: p.nav.collapse, expand: p.nav.expand }}
       menu={
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 lg:flex-col lg:items-stretch lg:gap-6 lg:px-5 lg:group-data-[collapsed=true]/shell:px-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:px-5 lg:group-data-[collapsed=true]/shell:px-3">
           <a href={`/${lang}`} className="flex items-center gap-3 lg:group-data-[collapsed=true]/shell:justify-center" aria-label={p.nav.backToSite}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/mark.svg" alt="" width={44} height={44} className="h-11 w-11" />
@@ -57,7 +58,7 @@ export default async function PortalLayout({ children, params }: { children: Rea
             <div className="hidden items-center gap-3 rounded-xl bg-white/10 p-3 lg:flex lg:group-data-[collapsed=true]/shell:justify-center lg:group-data-[collapsed=true]/shell:p-1">
               <Crest bpo={session.bpo} size={40} />
               <div className="min-w-0 lg:group-data-[collapsed=true]/shell:hidden">
-                <p className="truncate font-bold">{teamLabel(session.bpo)}</p>
+                <p className="line-clamp-2 font-bold leading-tight">{teamLabel(session.bpo)}</p>
                 <p className="truncate text-sm text-white/70">{session.bpo.city}</p>
               </div>
             </div>
