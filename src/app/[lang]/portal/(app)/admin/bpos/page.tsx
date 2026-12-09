@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { isLocale } from "@/content/i18n";
 import { getPortalDict } from "@/content/portal";
-import { LEAGUE_SIZE, listBpos, type Bpo, type BpoStatus } from "@/portal/db";
+import { listBpos, type Bpo, type BpoStatus } from "@/portal/db";
 import { requireAdmin } from "@/portal/session";
 import { bpoStatusAction } from "@/portal/actions";
 import { btnSmall, Card, Crest, Notice, PageHead, teamLabel } from "@/components/portal/parts";
@@ -55,7 +55,6 @@ export default async function AdminBpos({ params, searchParams }: { params: Prom
       <PageHead title={p.admin.bpos.title} lead={p.admin.bpos.lead} />
       {sp.msg === "updated" && <Notice kind="ok">{p.admin.bpos.updated}</Notice>}
       {sp.err && <Notice kind="err">{p.admin.failed}</Notice>}
-      {approved.length >= LEAGUE_SIZE && <p className="mb-2 rounded-xl border-2 border-gold bg-gold/15 px-4 py-3 font-semibold">{p.admin.bpos.full}</p>}
 
       <Group title={p.admin.bpos.pending} count={pending.length} empty={p.admin.bpos.none}>
         {pending.map((b) => (
@@ -63,8 +62,8 @@ export default async function AdminBpos({ params, searchParams }: { params: Prom
         ))}
       </Group>
       <Group title={p.admin.bpos.approved} count={approved.length} empty={p.admin.bpos.none}>
-        {approved.map((b, i) => (
-          <Row key={b.id} b={b} lang={lang} p={p} note={i >= LEAGUE_SIZE ? p.admin.bpos.waitlist : undefined} actions={[{ status: "pending", label: p.admin.bpos.reopen }]} />
+        {approved.map((b) => (
+          <Row key={b.id} b={b} lang={lang} p={p} actions={[{ status: "pending", label: p.admin.bpos.reopen }]} />
         ))}
       </Group>
       <Group title={p.admin.bpos.rejected} count={rejected.length} empty={p.admin.bpos.none}>

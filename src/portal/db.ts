@@ -68,8 +68,10 @@ export const LEAGUE_SIZE = 16;
 export const BRAND_COLORS = ["#FCD116", "#003893", "#CE1126", "#14A15B", "#7A3FD1", "#F2740F", "#0E9AA7", "#E5427C"];
 
 interface League {
-  bpos: Bpo[]; // in the order they count for the league
+  id: string; // the real centre's id
+  bpos: Bpo[]; // the 16 teams: the real one first (keyed by its BPO id), then the bots (keyed by their own id)
   matches: StoredMatch[];
+  uuid: Map<string, string>; // team key -> league_teams.id, for writing
 }
 
 export const ROUND_START = ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"];
@@ -87,9 +89,10 @@ function resolve(d: League): Match[] {
       a = bpo(fa?.winnerId);
       b = bpo(fb?.winnerId);
     }
+    // the day goes to the side with more sales (the admin sets every bot's number)
     const days: DayResult[] = sm.days.map((x) => {
-      const rateA = a ? x.salesA / a.agentCount : 0;
-      const rateB = b ? x.salesB / b.agentCount : 0;
+      const rateA = a ? x.salesA : 0;
+      const rateB = b ? x.salesB : 0;
       return { ...x, rateA, rateB, winner: rateA > rateB ? "a" : rateB > rateA ? "b" : "tie" };
     });
     const pointsA = days.filter((x) => x.winner === "a").length;
@@ -136,24 +139,55 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
   return res.data as T;
 }
 
-const loadLeague = cache(async (): Promise<League> => {
+interface TeamRow {
+  id: string;
+  bpo_id: string | null;
+  name: string;
+  color: string;
+  icon: string;
+  agent_count: number;
+}
+
+/** One centre's private league. A centre can only read its own (row-level security); the admin can read any. */
+const loadLeague = cache(async (leagueId: string): Promise<League> => {
   const sb = await supabase();
-  const [bpoRes, matchRes, dayRes] = await Promise.all([
-    // the embedded contact comes back only for the signed-in BPO's own row (and for the admin)
-    sb.from("bpos").select("*, bpo_contacts(center)").order("approved_at").order("joined").order("id"),
-    sb.from("matches").select("id, round, slot, a_id, b_id"),
-    sb.from("match_days").select("match_id, date, sales_a, sales_b").order("date"),
+  const [teamRes, matchRes, dayRes, realRes] = await Promise.all([
+    sb.from("league_teams").select("id, bpo_id, name, color, icon, agent_count").eq("league_id", leagueId),
+    sb.from("league_matches").select("round, slot, a_id, b_id").eq("league_id", leagueId),
+    sb.from("league_days").select("round, slot, date, sales_a, sales_b").eq("league_id", leagueId).order("date"),
+    // the centre's own row, with its centre name (readable only by that centre and the admin)
+    sb.from("bpos").select("*, bpo_contacts(center)").eq("id", leagueId).maybeSingle(),
   ]);
-  const days = must(dayRes) as { match_id: string; date: string; sales_a: number; sales_b: number }[];
-  const matches = (must(matchRes) as { id: string; round: number; slot: number; a_id: string | null; b_id: string | null }[]).map((m) => ({
-    id: m.id,
+  const teams = must(teamRes) as TeamRow[];
+  const real = must(realRes) as BpoRow | null;
+  const key = new Map<string, string>(); // league_teams.id -> team key
+  const uuid = new Map<string, string>();
+  const bpos: Bpo[] = [];
+  // the real team first, then the bots
+  for (const t of [...teams].sort((x, y) => Number(!!y.bpo_id) - Number(!!x.bpo_id) || x.name.localeCompare(y.name))) {
+    const k = t.bpo_id ?? t.id;
+    key.set(t.id, k);
+    uuid.set(k, t.id);
+    if (t.bpo_id && real) bpos.push(toBpo(real)); // live name, colour and crest of the real team
+    else bpos.push({ id: k, name: t.name, center: "", city: "", plan: "academy", agentCount: t.agent_count, status: "approved", color: t.color, icon: t.icon, contact: "", email: "", joined: "" });
+  }
+  const days = must(dayRes) as { round: number; slot: number; date: string; sales_a: number; sales_b: number }[];
+  const matches = (must(matchRes) as { round: number; slot: number; a_id: string | null; b_id: string | null }[]).map((m) => ({
+    id: `r${m.round}-${m.slot}`,
     round: m.round,
     slot: m.slot,
-    aId: m.a_id ?? undefined,
-    bId: m.b_id ?? undefined,
-    days: days.filter((d) => d.match_id === m.id).map((d) => ({ date: d.date, salesA: d.sales_a, salesB: d.sales_b })),
+    aId: m.a_id ? key.get(m.a_id) : undefined,
+    bId: m.b_id ? key.get(m.b_id) : undefined,
+    days: days.filter((d) => d.round === m.round && d.slot === m.slot).map((d) => ({ date: d.date, salesA: d.sales_a, salesB: d.sales_b })),
   }));
-  return { bpos: (must(bpoRes) as BpoRow[]).map(toBpo), matches };
+  return { id: leagueId, bpos, matches, uuid };
+});
+
+/** The real BPOs (never the bot teams), with contact details only for the BPO itself and the admin. */
+const loadBpos = cache(async (): Promise<Bpo[]> => {
+  const sb = await supabase();
+  const rows = must(await sb.from("bpos").select("*, bpo_contacts(center)").order("approved_at").order("joined").order("id")) as BpoRow[];
+  return rows.map(toBpo).filter((b) => !b.id.startsWith("bot-"));
 });
 
 /** One BPO with its contact details (visible only to that BPO and the league admin). */
@@ -162,31 +196,40 @@ export async function getBpo(id: string): Promise<Bpo | undefined> {
   const row = must(await sb.from("bpos").select("*, bpo_contacts(contact, email, center)").eq("id", id).maybeSingle()) as BpoRow | null;
   return row ? toBpo(row) : undefined;
 }
-export const listBpos = async (status?: BpoStatus) => (await loadLeague()).bpos.filter((b) => !status || b.status === status);
-export const getMatches = async () => resolve(await loadLeague());
-export const getMatch = async (id: string) => (await getMatches()).find((m) => m.id === id);
+export const listBpos = async (status?: BpoStatus) => (await loadBpos()).filter((b) => !status || b.status === status);
+
+/** Every league, for the admin's picker (the centre's club name, then its centre). */
+export async function listLeagues(): Promise<{ id: string; label: string }[]> {
+  return (await loadBpos())
+    .filter((b) => b.status === "approved")
+    .map((b) => ({ id: b.id, label: b.center ? `${b.name} ${b.center}` : b.name }))
+    .sort((x, y) => x.label.localeCompare(y.label));
+}
+
+export const getMatches = async (leagueId: string) => resolve(await loadLeague(leagueId));
+export const getMatch = async (leagueId: string, id: string) => (await getMatches(leagueId)).find((m) => m.id === id);
 export async function getAgents(bpoId: string): Promise<Agent[]> {
   const sb = await supabase();
   const rows = must(await sb.from("agents").select("id, name, sales, flow, shift").eq("bpo_id", bpoId).order("sales", { ascending: false }).order("name"));
   return (rows as Omit<Agent, "bpoId">[]).map((a) => ({ ...a, bpoId }));
 }
 
-/** The BPO's most advanced match (current, or the one it was eliminated in). */
-export async function getCurrentMatch(bpoId: string) {
-  const mine = (await getMatches()).filter((m) => m.a?.id === bpoId || m.b?.id === bpoId);
+/** The team's most advanced match (current, or the one it was eliminated in). */
+export async function getCurrentMatch(leagueId: string, teamId: string) {
+  const mine = (await getMatches(leagueId)).filter((m) => m.a?.id === teamId || m.b?.id === teamId);
   return mine.sort((x, y) => y.round - x.round)[0];
 }
 
 export interface TableRow {
   bpo: Bpo;
-  rate: number; // sales per agent per day
+  rate: number; // sales per day
   played: number;
   alive: boolean;
 }
-export async function getLeagueTable(): Promise<TableRow[]> {
-  const matches = await getMatches();
-  return (await listBpos("approved"))
-    .slice(0, LEAGUE_SIZE)
+export async function getLeagueTable(leagueId: string): Promise<TableRow[]> {
+  const league = await loadLeague(leagueId);
+  const matches = resolve(league);
+  return league.bpos
     .map((bpo) => {
       let sales = 0, days = 0;
       for (const m of matches) {
@@ -198,7 +241,7 @@ export async function getLeagueTable(): Promise<TableRow[]> {
         }
       }
       const lost = matches.some((m) => m.winnerId && (m.a?.id === bpo.id || m.b?.id === bpo.id) && m.winnerId !== bpo.id);
-      return { bpo, rate: days ? sales / bpo.agentCount / days : 0, played: days, alive: !lost };
+      return { bpo, rate: days ? sales / days : 0, played: days, alive: !lost };
     })
     .sort((x, y) => y.rate - x.rate);
 }
@@ -211,7 +254,13 @@ const done = (res: { data: unknown[] | null; error: unknown }): Result => (!res.
 
 export async function setBpoStatus(id: string, status: BpoStatus): Promise<Result> {
   const sb = await supabase();
-  return done(await sb.from("bpos").update({ status }).eq("id", id).select("id"));
+  const res = done(await sb.from("bpos").update({ status }).eq("id", id).select("id"));
+  // an approved BPO gets its own league (nothing happens if it already has one)
+  if (res.ok && status === "approved") {
+    const { error } = await sb.rpc("ensure_league", { p_bpo: id });
+    if (error) return { ok: false, error: "failed" };
+  }
+  return res;
 }
 
 /** The signed-in BPO updating itself. */
@@ -228,19 +277,21 @@ export async function updateProfile(patch: { name: string; city: string; contact
   return error ? { ok: false, error: "failed" } : { ok: true };
 }
 
-export async function addDay(matchId: string, date: string, salesA: number, salesB: number): Promise<Result> {
-  const m = await getMatch(matchId);
+export async function addDay(leagueId: string, matchId: string, date: string, salesA: number, salesB: number): Promise<Result> {
+  const m = await getMatch(leagueId, matchId);
   if (!m || !m.a || !m.b) return { ok: false, error: "teams" };
   if (m.winnerId) return { ok: false, error: "decided" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "date" };
   if (m.days.some((d) => d.date === date)) return { ok: false, error: "duplicate" };
   if (!Number.isFinite(salesA) || !Number.isFinite(salesB) || salesA < 0 || salesB < 0) return { ok: false, error: "sales" };
   const sb = await supabase();
-  return done(await sb.from("match_days").insert({ match_id: matchId, date, sales_a: Math.round(salesA), sales_b: Math.round(salesB) }).select("match_id"));
+  return done(
+    await sb.from("league_days").insert({ league_id: leagueId, round: m.round, slot: m.slot, date, sales_a: Math.round(salesA), sales_b: Math.round(salesB), source: "admin" }).select("date"),
+  );
 }
 
-export async function removeLastDay(matchId: string): Promise<Result> {
-  const { matches } = await loadLeague();
+export async function removeLastDay(leagueId: string, matchId: string): Promise<Result> {
+  const { matches } = await loadLeague(leagueId);
   const stored = matches.find((x) => x.id === matchId);
   const last = stored?.days.at(-1);
   if (!stored || !last) return { ok: false, error: "empty" };
@@ -248,22 +299,23 @@ export async function removeLastDay(matchId: string): Promise<Result> {
   const next = matches.find((x) => x.round === stored.round + 1 && x.slot === Math.floor(stored.slot / 2));
   if (next && next.days.length) return { ok: false, error: "locked" };
   const sb = await supabase();
-  return done(await sb.from("match_days").delete().eq("match_id", matchId).eq("date", last.date).select("match_id"));
+  return done(await sb.from("league_days").delete().eq("league_id", leagueId).eq("round", stored.round).eq("slot", stored.slot).eq("date", last.date).select("date"));
 }
 
-/** "Sorteo": random draw of the approved BPOs into round 1. Only before any result exists. */
-export async function drawBracket(): Promise<Result> {
-  const { matches } = await loadLeague();
-  if (matches.some((m) => m.days.length)) return { ok: false, error: "has_results" };
-  const pool = (await listBpos("approved")).slice(0, LEAGUE_SIZE);
-  if (pool.length < LEAGUE_SIZE) return { ok: false, error: "not_enough" };
-  const arr = [...pool];
+/** "Sorteo": random draw of one league's 16 teams into round 1. Only before any result exists. */
+export async function drawBracket(leagueId: string): Promise<Result> {
+  const league = await loadLeague(leagueId);
+  if (league.matches.some((m) => m.days.length)) return { ok: false, error: "has_results" };
+  if (league.bpos.length < LEAGUE_SIZE) return { ok: false, error: "not_enough" };
+  const arr = [...league.bpos];
   for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [arr[i], arr[j]] = [arr[j], arr[i]];
   }
   // one statement, so the draw is saved completely or not at all
-  const rows = matches.filter((m) => m.round === 1).map((m) => ({ id: m.id, round: m.round, slot: m.slot, a_id: arr[m.slot * 2].id, b_id: arr[m.slot * 2 + 1].id }));
+  const rows = league.matches
+    .filter((m) => m.round === 1)
+    .map((m) => ({ league_id: leagueId, round: m.round, slot: m.slot, a_id: league.uuid.get(arr[m.slot * 2].id), b_id: league.uuid.get(arr[m.slot * 2 + 1].id) }));
   const sb = await supabase();
-  return done(await sb.from("matches").upsert(rows).select("id"));
+  return done(await sb.from("league_matches").upsert(rows).select("slot"));
 }

@@ -15,7 +15,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
   const bpo = await requireBpo(lang);
   if (bpo.status !== "approved") return <PendingNotice lang={lang} bpo={bpo} />;
 
-  const [match, table] = await Promise.all([getCurrentMatch(bpo.id), getLeagueTable()]);
+  const [match, table] = await Promise.all([getCurrentMatch(bpo.id, bpo.id), getLeagueTable(bpo.id)]);
   const pos = table.findIndex((r) => r.bpo.id === bpo.id) + 1;
   const me = table.find((r) => r.bpo.id === bpo.id);
   const side = match?.a?.id === bpo.id ? "a" : "b";

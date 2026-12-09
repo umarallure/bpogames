@@ -62,24 +62,27 @@ export async function addDayAction(f: FormData) {
   await assertAdmin();
   const l = lang(f);
   const id = str(f, "match");
-  const res = await addDay(id, str(f, "date"), Number(str(f, "salesA")), Number(str(f, "salesB")));
+  const league = str(f, "league");
+  const res = await addDay(league, id, str(f, "date"), Number(str(f, "salesA")), Number(str(f, "salesB")));
   revalidatePath(`/${l}/portal`, "layout");
-  redirect(`/${l}/portal/admin/results?match=${id}&${res.ok ? "msg=saved" : `err=${res.error}`}`);
+  redirect(`/${l}/portal/admin/results?league=${league}&match=${id}&${res.ok ? "msg=saved" : `err=${res.error}`}`);
 }
 
 export async function removeDayAction(f: FormData) {
   await assertAdmin();
   const l = lang(f);
   const id = str(f, "match");
-  const res = await removeLastDay(id);
+  const league = str(f, "league");
+  const res = await removeLastDay(league, id);
   revalidatePath(`/${l}/portal`, "layout");
-  redirect(`/${l}/portal/admin/results?match=${id}&${res.ok ? "msg=removed" : `err=${res.error}`}`);
+  redirect(`/${l}/portal/admin/results?league=${league}&match=${id}&${res.ok ? "msg=removed" : `err=${res.error}`}`);
 }
 
 export async function drawAction(f: FormData) {
   await assertAdmin();
   const l = lang(f);
-  const res = await drawBracket();
+  const league = str(f, "league");
+  const res = await drawBracket(league);
   revalidatePath(`/${l}/portal`, "layout");
-  redirect(`/${l}/portal/admin/bracket?${res.ok ? "msg=drawn" : `err=${res.error}`}`);
+  redirect(`/${l}/portal/admin/bracket?league=${league}&${res.ok ? "msg=drawn" : `err=${res.error}`}`);
 }

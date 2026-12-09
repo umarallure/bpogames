@@ -16,7 +16,7 @@ export default async function BracketPage({ params }: { params: Promise<{ lang: 
     <>
       <PageHead title={p.bracket.title} lead={p.bracket.lead} />
       <Card>
-        <BracketView matches={await getMatches()} rounds={p.rounds} myId={bpo.id} tbd={p.match.tbd} scrollHint={p.bracket.scroll} />
+        <BracketView matches={await getMatches(bpo.id)} rounds={p.rounds} myId={bpo.id} tbd={p.match.tbd} scrollHint={p.bracket.scroll} />
       </Card>
     </>
   );
