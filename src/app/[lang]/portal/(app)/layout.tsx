@@ -4,7 +4,7 @@ import { getDict, isLocale } from "@/content/i18n";
 import { getPortalDict } from "@/content/portal";
 import { requireSession } from "@/portal/session";
 import { logoutAction } from "@/portal/actions";
-import { Crest } from "@/components/portal/parts";
+import { Crest, teamLabel } from "@/components/portal/parts";
 import { NavLinks } from "@/components/portal/NavLinks";
 import { Shell } from "@/components/portal/Shell";
 import { Icon, type IconName } from "@/components/portal/Icon";
@@ -57,7 +57,7 @@ export default async function PortalLayout({ children, params }: { children: Rea
             <div className="hidden items-center gap-3 rounded-xl bg-white/10 p-3 lg:flex lg:group-data-[collapsed=true]/shell:justify-center lg:group-data-[collapsed=true]/shell:p-1">
               <Crest bpo={session.bpo} size={40} />
               <div className="min-w-0 lg:group-data-[collapsed=true]/shell:hidden">
-                <p className="truncate font-bold">{session.bpo.name}</p>
+                <p className="truncate font-bold">{teamLabel(session.bpo)}</p>
                 <p className="truncate text-sm text-white/70">{session.bpo.city}</p>
               </div>
             </div>

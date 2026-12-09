@@ -8,7 +8,8 @@ export type BpoStatus = "approved" | "pending" | "rejected";
 
 export interface Bpo {
   id: string;
-  name: string;
+  name: string; // the club name, shown to everyone
+  center: string; // the centre's own name: only the BPO itself and the admin can read it (row-level security), blank for everyone else
   city: string;
   plan: Plan;
   agentCount: number;
@@ -113,11 +114,12 @@ interface BpoRow {
   color: string;
   icon: string;
   joined: string;
-  bpo_contacts?: { contact: string; email: string } | null;
+  bpo_contacts?: { contact?: string; email?: string; center?: string } | null;
 }
 const toBpo = (r: BpoRow): Bpo => ({
   id: r.id,
   name: r.name,
+  center: r.bpo_contacts?.center ?? "",
   city: r.city,
   plan: r.plan,
   agentCount: r.agent_count,
@@ -137,7 +139,8 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 const loadLeague = cache(async (): Promise<League> => {
   const sb = await supabase();
   const [bpoRes, matchRes, dayRes] = await Promise.all([
-    sb.from("bpos").select("*").order("approved_at").order("joined").order("id"),
+    // the embedded contact comes back only for the signed-in BPO's own row (and for the admin)
+    sb.from("bpos").select("*, bpo_contacts(center)").order("approved_at").order("joined").order("id"),
     sb.from("matches").select("id, round, slot, a_id, b_id"),
     sb.from("match_days").select("match_id, date, sales_a, sales_b").order("date"),
   ]);
@@ -156,7 +159,7 @@ const loadLeague = cache(async (): Promise<League> => {
 /** One BPO with its contact details (visible only to that BPO and the league admin). */
 export async function getBpo(id: string): Promise<Bpo | undefined> {
   const sb = await supabase();
-  const row = must(await sb.from("bpos").select("*, bpo_contacts(contact, email)").eq("id", id).maybeSingle()) as BpoRow | null;
+  const row = must(await sb.from("bpos").select("*, bpo_contacts(contact, email, center)").eq("id", id).maybeSingle()) as BpoRow | null;
   return row ? toBpo(row) : undefined;
 }
 export const listBpos = async (status?: BpoStatus) => (await loadLeague()).bpos.filter((b) => !status || b.status === status);

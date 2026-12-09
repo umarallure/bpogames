@@ -3,7 +3,7 @@ import { isLocale, type Locale } from "@/content/i18n";
 import { getPortalDict } from "@/content/portal";
 import { getCurrentMatch, getLeagueTable } from "@/portal/db";
 import { requireBpo } from "@/portal/session";
-import { Card, Crest, PageHead, StatTile } from "@/components/portal/parts";
+import { Card, Crest, PageHead, StatTile, teamLabel } from "@/components/portal/parts";
 import { PendingNotice } from "@/components/portal/Pending";
 
 const nf = (l: Locale, n: number, d = 1) => new Intl.NumberFormat(l === "es" ? "es-CO" : "en-US", { maximumFractionDigits: d }).format(n);
@@ -28,7 +28,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
 
   return (
     <>
-      <PageHead title={`${p.dash.hello}, ${bpo.name}`} lead={[bpo.city, `${p.dash.plan} ${p.plans[bpo.plan]}`, `${bpo.agentCount} ${p.dash.agents}`].filter(Boolean).join(" · ")} />
+      <PageHead title={`${p.dash.hello}, ${teamLabel(bpo)}`} lead={[bpo.city, `${p.dash.plan} ${p.plans[bpo.plan]}`, `${bpo.agentCount} ${p.dash.agents}`].filter(Boolean).join(" · ")} />
 
       <div className="grid gap-4 sm:grid-cols-3">
         <StatTile label={p.dash.position} value={`#${pos}`} sub={`${p.dash.tableTitle}`} />
@@ -45,7 +45,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
             <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
               <div className="flex flex-col items-center gap-2">
                 <Crest bpo={bpo} size={64} />
-                <p className="font-bold">{bpo.name}</p>
+                <p className="font-bold">{teamLabel(bpo)}</p>
               </div>
               <div className="font-display text-6xl font-extrabold tabular-nums sm:text-7xl">
                 <span className="text-gold">{myPts}</span>
@@ -127,7 +127,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
                   <td className="py-2.5 pr-3">
                     <span className="flex items-center gap-2">
                       <Crest bpo={r.bpo} size={24} />
-                      {r.bpo.name}
+                      {teamLabel(r.bpo)}
                       {r.bpo.id === bpo.id && <span className="rounded-full bg-navy px-2 py-0.5 text-xs text-white">{p.dash.you}</span>}
                     </span>
                   </td>

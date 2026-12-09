@@ -4,7 +4,7 @@ import { getPortalDict } from "@/content/portal";
 import { BRAND_COLORS } from "@/portal/db";
 import { requireBpo } from "@/portal/session";
 import { profileAction } from "@/portal/actions";
-import { btnPrimary, Card, Crest, field, Notice, PageHead } from "@/components/portal/parts";
+import { btnPrimary, Card, Crest, field, Notice, PageHead, teamLabel } from "@/components/portal/parts";
 
 export default async function ProfilePage({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ msg?: string; err?: string }> }) {
   const { lang } = await params;
@@ -25,7 +25,7 @@ export default async function ProfilePage({ params, searchParams }: { params: Pr
             <Crest bpo={bpo} size={84} />
             <div>
               <p className="text-sm font-bold uppercase tracking-wide text-navy/60">{p.profile.crest}</p>
-              <p className="font-display text-3xl font-extrabold uppercase text-navy">{bpo.name}</p>
+              <p className="font-display text-3xl font-extrabold uppercase text-navy">{teamLabel(bpo)}</p>
             </div>
           </div>
           <label className="font-bold text-navy">

@@ -29,6 +29,9 @@ export function Crest({ bpo, size = 44 }: { bpo: Pick<Bpo, "name" | "color" | "i
   );
 }
 
+/** Club name, plus the centre's name when it is readable (your own team, or the admin). Others see the club only. */
+export const teamLabel = (b: Pick<Bpo, "name" | "center">) => (b.center ? `${b.name} ${b.center}` : b.name);
+
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <section className={`rounded-2xl border-2 border-navy/10 bg-white p-5 shadow-[0_4px_0_rgba(10,27,61,0.08)] sm:p-6 ${className}`}>{children}</section>;
 }
@@ -117,7 +120,7 @@ function TeamRow({ b, pts, win, show, myId, tbd }: { b?: Bpo; pts: number; win: 
   return (
     <div className={`flex min-h-[2.75rem] items-center gap-1.5 px-2 py-1.5 ${win ? "bg-gold/25 font-bold" : ""} ${b && b.id === myId ? "text-blue" : ""}`}>
       {b ? <Crest bpo={b} size={22} /> : <span className="h-[22px] w-[22px] rounded-full border-2 border-dashed border-navy/25" aria-hidden />}
-      <span className={`line-clamp-2 min-w-0 flex-1 text-[0.8rem] leading-tight 2xl:text-sm ${b ? "" : "text-navy/55"}`}>{b ? b.name : tbd}</span>
+      <span className={`line-clamp-2 min-w-0 flex-1 text-[0.8rem] leading-tight 2xl:text-sm ${b ? "" : "text-navy/55"}`}>{b ? teamLabel(b) : tbd}</span>
       <span className="font-display text-xl font-extrabold tabular-nums">{b && show ? pts : ""}</span>
     </div>
   );

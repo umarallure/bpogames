@@ -4,7 +4,7 @@ import { getPortalDict } from "@/content/portal";
 import { LEAGUE_SIZE, listBpos, type Bpo, type BpoStatus } from "@/portal/db";
 import { requireAdmin } from "@/portal/session";
 import { bpoStatusAction } from "@/portal/actions";
-import { btnSmall, Card, Crest, Notice, PageHead } from "@/components/portal/parts";
+import { btnSmall, Card, Crest, Notice, PageHead, teamLabel } from "@/components/portal/parts";
 
 type P = ReturnType<typeof getPortalDict>;
 
@@ -13,7 +13,7 @@ function Row({ b, actions, note, lang, p }: { b: Bpo; actions: { status: BpoStat
     <li className="flex flex-wrap items-center gap-3 border-b border-navy/10 py-3 last:border-0">
       <Crest bpo={b} size={40} />
       <div className="min-w-0 flex-1">
-        <p className="truncate font-bold">{b.name}</p>
+        <p className="truncate font-bold">{teamLabel(b)}</p>
         <p className="text-sm text-navy/60">
           {[b.city, p.plans[b.plan], `${b.agentCount} ${p.dash.agents}`, `${p.admin.bpos.joined} ${b.joined}`].filter(Boolean).join(" · ")}
         </p>

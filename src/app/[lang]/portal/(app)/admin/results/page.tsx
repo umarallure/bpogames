@@ -4,7 +4,7 @@ import { getPortalDict } from "@/content/portal";
 import { getMatches, ROUND_START } from "@/portal/db";
 import { requireAdmin } from "@/portal/session";
 import { addDayAction, removeDayAction } from "@/portal/actions";
-import { btnPrimary, btnSmall, Card, field, Notice, PageHead } from "@/components/portal/parts";
+import { btnPrimary, btnSmall, Card, field, Notice, PageHead, teamLabel } from "@/components/portal/parts";
 
 export default async function AdminResults({ params, searchParams }: { params: Promise<{ lang: string }>; searchParams: Promise<{ match?: string; msg?: string; err?: string }> }) {
   const { lang } = await params;
@@ -18,7 +18,7 @@ export default async function AdminResults({ params, searchParams }: { params: P
   const playable = (await getMatches()).filter((m) => m.a && m.b);
   const current = playable.find((m) => m.id === sp.match);
   const errMsg = sp.err ? (r.errors as Record<string, string>)[sp.err] ?? p.admin.failed : null;
-  const label = (m: (typeof playable)[number]) => `${p.rounds[m.round - 1]} · ${m.a!.name} vs ${m.b!.name} (${m.pointsA}–${m.pointsB})${m.winnerId ? ` · ${p.match.done}` : ""}`;
+  const label = (m: (typeof playable)[number]) => `${p.rounds[m.round - 1]} · ${teamLabel(m.a!)} vs ${teamLabel(m.b!)} (${m.pointsA}–${m.pointsB})${m.winnerId ? ` · ${p.match.done}` : ""}`;
 
   // suggest the next business day after the last recorded day
   const nextDate = (() => {
@@ -70,12 +70,12 @@ export default async function AdminResults({ params, searchParams }: { params: P
                   <input type="date" name="date" defaultValue={nextDate} required className={field} />
                 </label>
                 <label className="font-bold text-navy">
-                  {r.sales} · {current.a.name}
+                  {r.sales} · {teamLabel(current.a)}
                   <input type="number" name="salesA" min={0} step={1} required className={field} />
                   <span className="text-sm font-normal text-navy/60">{current.a.agentCount} {p.dash.agents}</span>
                 </label>
                 <label className="font-bold text-navy">
-                  {r.sales} · {current.b.name}
+                  {r.sales} · {teamLabel(current.b)}
                   <input type="number" name="salesB" min={0} step={1} required className={field} />
                   <span className="text-sm font-normal text-navy/60">{current.b.agentCount} {p.dash.agents}</span>
                 </label>
@@ -103,8 +103,8 @@ export default async function AdminResults({ params, searchParams }: { params: P
                   <thead>
                     <tr className="border-b-2 border-navy/10 text-sm uppercase tracking-wide text-navy/60">
                       <th className="py-2 pr-3">{r.date}</th>
-                      <th className="py-2 pr-3">{current.a.name}</th>
-                      <th className="py-2 pr-3">{current.b.name}</th>
+                      <th className="py-2 pr-3">{teamLabel(current.a)}</th>
+                      <th className="py-2 pr-3">{teamLabel(current.b)}</th>
                       <th className="py-2">{p.dash.colResult}</th>
                     </tr>
                   </thead>
@@ -114,7 +114,7 @@ export default async function AdminResults({ params, searchParams }: { params: P
                         <td className="py-2.5 pr-3 font-semibold">{d.date}</td>
                         <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "a" ? "font-bold" : ""}`}>{d.salesA} <span className="text-sm text-navy/60">({nf.format(d.rateA)} {r.rate})</span></td>
                         <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "b" ? "font-bold" : ""}`}>{d.salesB} <span className="text-sm text-navy/60">({nf.format(d.rateB)} {r.rate})</span></td>
-                        <td className="py-2.5 font-semibold">{d.winner === "a" ? current.a!.name : d.winner === "b" ? current.b!.name : p.dash.tied}</td>
+                        <td className="py-2.5 font-semibold">{d.winner === "a" ? teamLabel(current.a!) : d.winner === "b" ? teamLabel(current.b!) : p.dash.tied}</td>
                       </tr>
                     ))}
                   </tbody>
