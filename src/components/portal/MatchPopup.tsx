@@ -4,23 +4,17 @@ import { useEffect, useState, type ReactNode } from "react";
 
 /**
  * A match card that opens a small animated report window. The report itself is drawn on the server
- * (`report`); this part only opens and closes it. `autoKey` makes the window open once per browser
- * session without a click (used for the viewer's own match), and again when a new day is recorded.
+ * (`report`); this part only opens and closes it. `autoOpen` opens the window by itself every time the
+ * page is opened (used for the viewer's current match).
  */
-export function MatchPopup({ children, report, label, close, autoKey }: { children: ReactNode; report: ReactNode; label: string; close: string; autoKey?: string }) {
+export function MatchPopup({ children, report, label, close, autoOpen }: { children: ReactNode; report: ReactNode; label: string; close: string; autoOpen?: boolean }) {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (!autoKey) return;
-    try {
-      if (sessionStorage.getItem(autoKey)) return;
-      sessionStorage.setItem(autoKey, "1");
-    } catch {
-      /* storage blocked: still show it once */
-    }
+    if (!autoOpen) return;
     const t = setTimeout(() => setOpen(true), 500);
     return () => clearTimeout(t);
-  }, [autoKey]);
+  }, [autoOpen]);
 
   useEffect(() => {
     if (!open) return;

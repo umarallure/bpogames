@@ -140,9 +140,8 @@ function MatchCard({ m, myId, tbd, popup, lang }: { m: Match; myId?: string; tbd
     </div>
   );
   if (!m.a || !m.b || m.status === "waiting") return card;
-  const lastDate = m.days.at(-1)?.date ?? "";
   return (
-    <MatchPopup report={<MatchReport m={m} myId={myId} popup={popup} lang={lang} />} label={popup.open} close={popup.close} autoKey={mine ? `bpg-report-${m.id}-${lastDate}` : undefined}>
+    <MatchPopup report={<MatchReport m={m} myId={myId} popup={popup} lang={lang} />} label={popup.open} close={popup.close} autoOpen={mine && !m.winnerId}>
       {card}
     </MatchPopup>
   );
