@@ -149,7 +149,7 @@ function MatchCard({ m, myId, tbd, popup, lang }: { m: Match; myId?: string; tbd
 }
 
 /** The report window: series score, who is behind, and the five days of the match week (from the database). */
-function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string; popup: PortalDict["popup"]; lang: string }) {
+export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string; popup: PortalDict["popup"]; lang: string }) {
   const a = m.a!, b = m.b!;
   const meIsB = b.id === myId;
   const me = meIsB ? b : a, rival = meIsB ? a : b;

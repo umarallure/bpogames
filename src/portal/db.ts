@@ -232,6 +232,8 @@ export interface TableRow {
   bpo: Bpo;
   rate: number; // sales per day
   played: number;
+  won: number; // days won (each day is a point)
+  lostDays: number;
   alive: boolean;
 }
 export async function getLeagueTable(leagueId: string): Promise<TableRow[]> {
@@ -239,19 +241,21 @@ export async function getLeagueTable(leagueId: string): Promise<TableRow[]> {
   const matches = resolve(league);
   return league.bpos
     .map((bpo) => {
-      let sales = 0, days = 0;
+      let sales = 0, days = 0, won = 0, lostDays = 0;
       for (const m of matches) {
         const side = m.a?.id === bpo.id ? "a" : m.b?.id === bpo.id ? "b" : null;
         if (!side) continue;
         for (const d of m.days.filter((x) => !x.pending)) {
           sales += side === "a" ? d.rateA : d.rateB;
           days++;
+          if (d.winner === side) won++;
+          else if (d.winner !== "tie") lostDays++;
         }
       }
       const lost = matches.some((m) => m.winnerId && (m.a?.id === bpo.id || m.b?.id === bpo.id) && m.winnerId !== bpo.id);
-      return { bpo, rate: days ? sales / days : 0, played: days, alive: !lost };
+      return { bpo, rate: days ? sales / days : 0, played: days, won, lostDays, alive: !lost };
     })
-    .sort((x, y) => y.rate - x.rate);
+    .sort((x, y) => y.won - x.won || y.rate - x.rate);
 }
 
 /* ---------------- writes ---------------- */

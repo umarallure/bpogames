@@ -3,8 +3,9 @@ import { isLocale, type Locale } from "@/content/i18n";
 import { getPortalDict } from "@/content/portal";
 import { getCurrentMatch, getLeagueTable } from "@/portal/db";
 import { requireBpo } from "@/portal/session";
-import { Card, Crest, PageHead, StatTile, teamLabel } from "@/components/portal/parts";
+import { Card, Crest, MatchReport, PageHead, StatTile, teamLabel } from "@/components/portal/parts";
 import { PendingNotice } from "@/components/portal/Pending";
+import { MatchPopup } from "@/components/portal/MatchPopup";
 
 const nf = (l: Locale, n: number, d = 1) => new Intl.NumberFormat(l === "es" ? "es-CO" : "en-US", { maximumFractionDigits: d }).format(n);
 
@@ -56,6 +57,11 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
                 <Crest bpo={rival} size={64} />
                 <p className="font-bold">{rival.name}</p>
               </div>
+            </div>
+            <div className="mt-4 flex justify-center">
+              <MatchPopup report={<MatchReport m={match} myId={bpo.id} popup={p.popup} lang={lang} />} label={p.popup.progress} close={p.popup.close}>
+                <span className="font-display inline-flex items-center gap-2 rounded-full bg-gold px-5 py-2 text-base font-bold uppercase tracking-wider text-navy">{p.popup.progress} →</span>
+              </MatchPopup>
             </div>
             <p className="mt-4 text-center text-white/75">
               {won ? (match.round === 4 ? p.dash.champion : p.dash.advanced) : lost ? p.dash.eliminated : p.dash.toAdvance}
@@ -116,6 +122,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
               <tr className="border-b-2 border-navy/10 text-sm uppercase tracking-wide text-navy/60">
                 <th className="py-2 pr-3">{p.dash.colPos}</th>
                 <th className="py-2 pr-3">{p.dash.colTeam}</th>
+                <th className="py-2 pr-3">{p.dash.colDays}</th>
                 <th className="py-2 pr-3">{p.dash.colRate}</th>
                 <th className="py-2">{p.dash.colState}</th>
               </tr>
@@ -131,6 +138,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
                       {r.bpo.id === bpo.id && <span className="rounded-full bg-navy px-2 py-0.5 text-xs text-white">{p.dash.you}</span>}
                     </span>
                   </td>
+                  <td className="py-2.5 pr-3 tabular-nums"><span className="font-bold text-pitch">{r.won}</span>–<span className="text-red">{r.lostDays}</span></td>
                   <td className="py-2.5 pr-3 tabular-nums">{nf(lang, r.rate, 2)}</td>
                   <td className="py-2.5 text-sm">{r.alive ? p.dash.alive : <span className="text-navy/60">{p.dash.out}</span>}</td>
                 </tr>
