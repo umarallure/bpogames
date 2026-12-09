@@ -36,6 +36,8 @@ export interface Agent {
 export interface StoredDay {
   date: string;
   salesA: number | null;
+  transfersA?: number | null; // transfers sent that day (every deal-flow row); sales are the Pending Approval ones
+  transfersB?: number | null;
   salesB: number | null;
 }
 export interface StoredMatch {
@@ -162,7 +164,7 @@ export async function fetchLeague(sb: SupabaseClient, leagueId: string): Promise
   const [teamRes, matchRes, dayRes, realRes] = await Promise.all([
     sb.from("league_teams").select("id, bpo_id, name, color, icon, agent_count").eq("league_id", leagueId),
     sb.from("league_matches").select("round, slot, a_id, b_id").eq("league_id", leagueId),
-    sb.from("league_days").select("round, slot, date, sales_a, sales_b").eq("league_id", leagueId).order("date"),
+    sb.from("league_days").select("round, slot, date, sales_a, sales_b, transfers_a, transfers_b").eq("league_id", leagueId).order("date"),
     // the centre's own row, with its centre name (readable only by that centre and the admin)
     sb.from("bpos").select("*, bpo_contacts(center)").eq("id", leagueId).maybeSingle(),
   ]);
@@ -179,14 +181,14 @@ export async function fetchLeague(sb: SupabaseClient, leagueId: string): Promise
     if (t.bpo_id && real) bpos.push(toBpo(real)); // live name, colour and crest of the real team
     else bpos.push({ id: k, name: t.name, center: "", city: "", plan: "academy", agentCount: t.agent_count, status: "approved", color: t.color, icon: t.icon, contact: "", email: "", joined: "" });
   }
-  const days = must(dayRes) as { round: number; slot: number; date: string; sales_a: number | null; sales_b: number | null }[];
+  const days = must(dayRes) as { round: number; slot: number; date: string; sales_a: number | null; sales_b: number | null; transfers_a: number | null; transfers_b: number | null }[];
   const matches = (must(matchRes) as { round: number; slot: number; a_id: string | null; b_id: string | null }[]).map((m) => ({
     id: `r${m.round}-${m.slot}`,
     round: m.round,
     slot: m.slot,
     aId: m.a_id ? key.get(m.a_id) : undefined,
     bId: m.b_id ? key.get(m.b_id) : undefined,
-    days: days.filter((d) => d.round === m.round && d.slot === m.slot).map((d) => ({ date: d.date, salesA: d.sales_a, salesB: d.sales_b })),
+    days: days.filter((d) => d.round === m.round && d.slot === m.slot).map((d) => ({ date: d.date, salesA: d.sales_a, salesB: d.sales_b, transfersA: d.transfers_a, transfersB: d.transfers_b })),
   }));
   return { id: leagueId, bpos, matches, uuid };
 }

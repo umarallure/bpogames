@@ -12,6 +12,7 @@ interface SalesRow {
   date: string;
   agent: string;
   sales: number;
+  transfers?: number;
 }
 
 export interface SyncResult {
@@ -23,9 +24,9 @@ export interface SyncResult {
 
 const day = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-/** Default window: the last 7 days up to and including yesterday. */
+/** Default window: the last 7 days up to and including today (today stays open: a draw until it closes). */
 export function defaultWindow(now = Date.now()) {
-  return { from: day(now - 7 * 86400000), to: day(now - 86400000) };
+  return { from: day(now - 7 * 86400000), to: day(now) };
 }
 
 async function fetchSales(from: string, to: string): Promise<SalesRow[]> {
@@ -56,20 +57,30 @@ export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: st
     const name = (center.get(id) ?? "").trim().toLowerCase();
     if (!name) continue; // no centre name to match against production
     // production's lead_vendor is the centre's name
-    const sales = new Map<string, number>();
-    for (const r of rows) if (r.vendor.trim().toLowerCase() === name) sales.set(r.date, (sales.get(r.date) ?? 0) + r.sales);
+    const sales = new Map<string, { sales: number; transfers: number }>();
+    for (const r of rows) {
+      if (r.vendor.trim().toLowerCase() !== name) continue;
+      const t = sales.get(r.date) ?? { sales: 0, transfers: 0 };
+      sales.set(r.date, { sales: t.sales + r.sales, transfers: t.transfers + (r.transfers ?? r.sales) });
+    }
 
     const league = await fetchLeague(sb, id);
     const dayRes = await sb.from("league_days").select("round, slot, date, source").eq("league_id", id).eq("source", "admin");
     if (dayRes.error) throw new Error("could not read the days");
     const adminDays = new Set((dayRes.data ?? []).map((d: { round: number; slot: number; date: string }) => `${d.round}-${d.slot}-${d.date}`));
 
-    const writes = planDays({ leagueId: id, matches: resolve(league), adminDays, sales, dates });
+    const writes = planDays({ leagueId: id, matches: resolve(league), adminDays, sales, dates, today: day(Date.now()) });
     result.leagues.push({ id, center: center.get(id) ?? "", writes });
     if (dryRun || !writes.length) continue;
     // the centre's side is its real sales; the bot on the other side is kept BOT_LEAD ahead
     const up = await sb.from("league_days").upsert(
-      writes.map((w) => ({ league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: w.side === "a" ? w.sales : w.sales + BOT_LEAD, sales_b: w.side === "b" ? w.sales : w.sales + BOT_LEAD, source: "sync" })),
+      writes.map((w) => {
+        // a closed day: the bot is BOT_LEAD ahead (with the same transfer-to-sale gap); today it just matches the centre
+        const lead = w.live ? 0 : BOT_LEAD;
+        const bot = { sales: w.sales + lead, transfers: w.transfers + lead };
+        const [a, b] = w.side === "a" ? [{ sales: w.sales, transfers: w.transfers }, bot] : [bot, { sales: w.sales, transfers: w.transfers }];
+        return { league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: a.sales, sales_b: b.sales, transfers_a: a.transfers, transfers_b: b.transfers, source: "sync" };
+      }),
     );
     if (up.error) throw new Error(`could not save ${id}: ${up.error.message}`);
   }

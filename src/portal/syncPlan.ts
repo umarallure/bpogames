@@ -12,6 +12,8 @@ export interface DayWrite {
   date: string;
   side: "a" | "b"; // the real centre's side of the match
   sales: number;
+  transfers: number;
+  live: boolean; // today: the day is still open, so it is shown as a draw until it closes
 }
 
 /** Monday to Friday dates from..to, inclusive (YYYY-MM-DD). */
@@ -30,8 +32,8 @@ export function businessDays(from: string, to: string): string[] {
  * opposite at BOT_LEAD more. A day the admin typed by hand is never touched, and a decided match gets
  * no new days.
  */
-export function planDays(opts: { leagueId: string; matches: Match[]; adminDays: Set<string>; sales: Map<string, number>; dates: string[] }): DayWrite[] {
-  const { leagueId, matches, adminDays, sales, dates } = opts;
+export function planDays(opts: { leagueId: string; matches: Match[]; adminDays: Set<string>; sales: Map<string, { sales: number; transfers: number }>; dates: string[]; today?: string }): DayWrite[] {
+  const { leagueId, matches, adminDays, sales, dates, today } = opts;
   const mine = matches.filter((m) => m.a && m.b && (m.a.id === leagueId || m.b.id === leagueId)).sort((x, y) => y.round - x.round)[0];
   if (!mine) return [];
   const side = mine.a!.id === leagueId ? "a" : "b";
@@ -41,7 +43,8 @@ export function planDays(opts: { leagueId: string; matches: Match[]; adminDays: 
     if (date < ROUND_START_DATES[mine.round - 1]) continue;
     if (adminDays.has(`${mine.round}-${mine.slot}-${date}`)) continue;
     if (mine.winnerId && !known.has(date)) continue;
-    out.push({ round: mine.round, slot: mine.slot, date, side, sales: sales.get(date) ?? 0 });
+    const s = sales.get(date);
+    out.push({ round: mine.round, slot: mine.slot, date, side, sales: s?.sales ?? 0, transfers: s?.transfers ?? 0, live: date === today });
   }
   return out;
 }

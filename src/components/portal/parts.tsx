@@ -159,8 +159,17 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
   const week = businessDays(start, new Date(Date.parse(start + "T00:00:00Z") + 6 * 86400000).toISOString().slice(0, 10)).slice(0, 5);
   // eslint-disable-next-line react-hooks/purity -- a server component, drawn once per request
   const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const today = new Date().toISOString().slice(0, 10);
   const fmt = new Intl.DateTimeFormat(lang === "es" ? "es-CO" : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const text = (t: string, team: string, n: number) => t.replace("{team}", team).replace("{n}", String(n));
+  const mineOf = (d: { rateA: number; rateB: number }) => (meIsB ? d.rateB : d.rateA);
+  const theirsOf = (d: { rateA: number; rateB: number }) => (meIsB ? d.rateA : d.rateB);
+  const tr = (d: { transfersA?: number | null; transfersB?: number | null }, mineSide: boolean) => (mineSide === !meIsB ? d.transfersA : d.transfersB) ?? null;
+  const sum = (f: (d: Match["days"][number]) => number | null) => [...played.values()].reduce((n, d) => n + (f(d) ?? 0), 0);
+  const totals = {
+    myTransfers: sum((d) => tr(d, true)), rivalTransfers: sum((d) => tr(d, false)),
+    mySales: sum(mineOf), rivalSales: sum(theirsOf),
+  };
   const behind = myPts < rivalPts;
   const line = m.winnerId ? text(popup.done, m.winnerId === me.id ? teamLabel(me) : rival.name, 0) : myPts === rivalPts ? popup.level : behind ? text(popup.behind, teamLabel(me), WIN_POINTS - myPts) : text(popup.ahead, teamLabel(me), WIN_POINTS - myPts);
   const tone = m.winnerId ? (m.winnerId === me.id ? "bg-pitch" : "bg-red") : myPts === rivalPts ? "bg-blue" : behind ? "bg-red" : "bg-pitch";
@@ -185,6 +194,18 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
           </div>
         </div>
         <p className="mt-2 text-center text-xs uppercase tracking-widest text-white/60">{popup.series}</p>
+        <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+          {([[popup.transfers, totals.myTransfers, totals.rivalTransfers], [popup.salesLabel, totals.mySales, totals.rivalSales]] as const).map(([label, mine, theirs]) => (
+            <div key={label} className="rounded-xl bg-white/10 px-3 py-2">
+              <p className="text-[0.7rem] font-bold uppercase tracking-widest text-white/60">{label} · {popup.weekTotals.toLowerCase()}</p>
+              <p className="font-display text-2xl font-extrabold tabular-nums">
+                <span className="text-gold">{mine}</span>
+                <span className="mx-1.5 text-white/40">–</span>
+                <span>{theirs}</span>
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
       <div className="p-5">
@@ -200,16 +221,24 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
                 <span className="w-24 shrink-0 text-sm font-semibold capitalize text-navy">
                   {fmt.format(new Date(date + "T00:00:00Z"))}
                   {date === yesterday && <span className="ml-1 rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-navy">{popup.yesterday}</span>}
+                  {date === today && <span className="ml-1 rounded-full bg-blue px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-white">{popup.today}</span>}
                 </span>
                 {d ? (
                   <>
-                    <span className="flex-1 text-center font-display text-xl font-extrabold tabular-nums text-navy">
-                      <span className={mineWon ? "text-pitch" : ""}>{meIsB ? d.rateB : d.rateA}</span>
-                      <span className="mx-1.5 text-navy/30">–</span>
-                      <span className={theirsWon ? "text-red" : ""}>{meIsB ? d.rateA : d.rateB}</span>
+                    <span className="flex-1 text-center">
+                      <span className="block font-display text-xl font-extrabold tabular-nums text-navy">
+                        <span className={mineWon ? "text-pitch" : ""}>{mineOf(d)}</span>
+                        <span className="mx-1.5 text-navy/30">–</span>
+                        <span className={theirsWon ? "text-red" : ""}>{theirsOf(d)}</span>
+                      </span>
+                      {tr(d, true) != null && tr(d, false) != null && (
+                        <span className="block text-[0.7rem] text-navy/55">
+                          {popup.transfers} {tr(d, true)}–{tr(d, false)}
+                        </span>
+                      )}
                     </span>
                     <span className={`w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
-                      {mineWon ? "+1 ✓" : theirsWon ? "0" : "="}
+                      {mineWon ? "+1 ✓" : theirsWon ? "0" : popup.draw}
                     </span>
                   </>
                 ) : (
