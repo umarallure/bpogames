@@ -1,9 +1,9 @@
 // The daily sync: reads yesterday's (and the last few days') real sales per centre from the production database
 // through its read-only `league-sales` function, and records each centre's own side of its current match.
-// Bot sides are never written here; the admin types those.
+// The bot opposite the centre is written too: always BOT_LEAD sale(s) ahead. Days the admin typed are never touched.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchLeague, resolve } from "./db";
-import { businessDays, planDays, type DayWrite } from "./syncPlan";
+import { BOT_LEAD, businessDays, planDays, type DayWrite } from "./syncPlan";
 
 const DEFAULT_URL = "https://agnefzuxoimnmfarqaxz.supabase.co/functions/v1/league-sales";
 
@@ -67,9 +67,9 @@ export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: st
     const writes = planDays({ leagueId: id, matches: resolve(league), adminDays, sales, dates });
     result.leagues.push({ id, center: center.get(id) ?? "", writes });
     if (dryRun || !writes.length) continue;
-    // only the real side's column is sent, so an existing bot side is left as it is
+    // the centre's side is its real sales; the bot on the other side is kept BOT_LEAD ahead
     const up = await sb.from("league_days").upsert(
-      writes.map((w) => ({ league_id: id, round: w.round, slot: w.slot, date: w.date, [w.side === "a" ? "sales_a" : "sales_b"]: w.sales, source: "sync" })),
+      writes.map((w) => ({ league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: w.side === "a" ? w.sales : w.sales + BOT_LEAD, sales_b: w.side === "b" ? w.sales : w.sales + BOT_LEAD, source: "sync" })),
     );
     if (up.error) throw new Error(`could not save ${id}: ${up.error.message}`);
   }

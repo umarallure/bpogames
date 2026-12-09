@@ -1,6 +1,9 @@
 // What the daily sync should write, worked out without touching the database (so it can be tested alone).
 import type { Match } from "./db";
 
+/** The bot (the centre's opponent) is always this many sales ahead of the centre, so the centre sees it is behind and pushes. */
+export const BOT_LEAD = 1;
+
 export const ROUND_START_DATES = ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"];
 
 export interface DayWrite {
@@ -23,8 +26,8 @@ export function businessDays(from: string, to: string): string[] {
 
 /**
  * The real centre plays one match at a time: its most advanced one. For every business day in range that has
- * started (the round's start date has come) we record the centre's real sales on its own side. The bot's side
- * stays empty for the admin to fill. A day the admin typed by hand is never touched, and a decided match gets
+ * started (the round's start date has come) we return the centre's real sales on its own side; the caller writes the bot
+ * opposite at BOT_LEAD more. A day the admin typed by hand is never touched, and a decided match gets
  * no new days.
  */
 export function planDays(opts: { leagueId: string; matches: Match[]; adminDays: Set<string>; sales: Map<string, number>; dates: string[] }): DayWrite[] {
