@@ -29,13 +29,15 @@ export function MatchPopup({ children, report, label, close, autoOpen }: { child
         {children}
       </button>
       {open && (
-        <div className="fixed inset-0 z-50 grid place-items-center p-4" role="dialog" aria-modal="true" aria-label={label}>
-          <div className="popup-fade absolute inset-0 bg-navy/60" onClick={() => setOpen(false)} />
-          <div className="popup-pop relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white shadow-2xl">
+        <div className="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-label={label}>
+          <div className="popup-fade fixed inset-0 bg-navy/60" onClick={() => setOpen(false)} />
+          <div className="relative flex min-h-full items-center justify-center p-4" onClick={(e) => e.target === e.currentTarget && setOpen(false)}>
+          <div className="popup-pop relative w-full max-w-2xl overflow-hidden rounded-2xl bg-white shadow-2xl">
             <button type="button" onClick={() => setOpen(false)} aria-label={close} className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-white/15 text-2xl font-bold leading-none text-white transition hover:bg-white/30">
               ×
             </button>
             {report}
+          </div>
           </div>
         </div>
       )}

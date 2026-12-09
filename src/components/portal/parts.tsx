@@ -175,7 +175,7 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
 
   return (
     <div>
-      <div className="stadium px-5 pb-5 pt-6 text-white">
+      <div className="stadium px-6 pb-5 pt-6 text-white sm:px-8">
         <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-gold">{popup.title}</p>
         <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
           <div className="flex flex-col items-center gap-1.5">
@@ -207,7 +207,7 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
         </div>
       </div>
 
-      <div className="p-5">
+      <div className="px-6 pb-5 pt-4 sm:px-8">
         <p className={`popup-nudge rounded-xl px-4 py-3 text-center font-bold leading-snug text-white ${tone}`}>{line}</p>
 
         <ul className="mt-4 divide-y divide-navy/10">
@@ -216,8 +216,8 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
             const mineWon = d && (meIsB ? d.winner === "b" : d.winner === "a");
             const theirsWon = d && d.winner !== "tie" && !mineWon;
             return (
-              <li key={date} className="popup-row flex items-center gap-3 py-2.5" style={{ animationDelay: `${0.15 + i * 0.07}s` }}>
-                <span className="w-24 shrink-0 text-sm font-semibold capitalize text-navy">
+              <li key={date} className="popup-row flex items-center gap-3 py-2" style={{ animationDelay: `${0.15 + i * 0.07}s` }}>
+                <span className="w-44 shrink-0 whitespace-nowrap text-sm font-semibold capitalize text-navy sm:text-base">
                   {fmt.format(new Date(date + "T00:00:00Z"))}
                   {date === yesterday && <span className="ml-1 rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-navy">{popup.yesterday}</span>}
                   {date === today && <span className="ml-1 rounded-full bg-blue px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-white">{popup.today}</span>}
@@ -236,7 +236,7 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
                         </span>
                       )}
                     </span>
-                    <span className={`w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
+                    <span className={`w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
                       {mineWon ? "+1 ✓" : theirsWon ? "0" : popup.draw}
                     </span>
                   </>
