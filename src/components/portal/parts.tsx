@@ -119,9 +119,9 @@ export function BracketView({ matches, rounds, myId, tbd, scrollHint, popup, lan
   );
 }
 
-function TeamRow({ b, pts, win, show, myId, tbd }: { b?: Bpo; pts: number; win: boolean; show: boolean; myId?: string; tbd: string }) {
+function TeamRow({ b, pts, win, lead, show, myId, tbd }: { b?: Bpo; pts: number; win: boolean; lead?: boolean; show: boolean; myId?: string; tbd: string }) {
   return (
-    <div className={`flex min-h-[2.75rem] items-center gap-1.5 px-2 py-1.5 ${win ? "bg-gold/25 font-bold" : ""} ${b && b.id === myId ? "text-blue" : ""}`}>
+    <div className={`flex min-h-[2.75rem] items-center gap-1.5 px-2 py-1.5 ${win ? "bg-gold/25 font-bold" : ""} ${lead ? "lead-glow font-bold" : ""} ${b && b.id === myId ? "text-blue" : ""}`}>
       {b ? <Crest bpo={b} size={22} /> : <span className="h-[22px] w-[22px] rounded-full border-2 border-dashed border-navy/25" aria-hidden />}
       <span className={`line-clamp-2 min-w-0 flex-1 text-[0.8rem] leading-tight 2xl:text-sm ${b ? "" : "text-navy/55"}`}>{b ? teamLabel(b) : tbd}</span>
       <span className="font-display text-xl font-extrabold tabular-nums">{b && show ? pts : ""}</span>
@@ -132,11 +132,32 @@ function TeamRow({ b, pts, win, show, myId, tbd }: { b?: Bpo; pts: number; win: 
 function MatchCard({ m, myId, tbd, popup, lang }: { m: Match; myId?: string; tbd: string; popup: PortalDict["popup"]; lang: string }) {
   const mine = !!myId && (m.a?.id === myId || m.b?.id === myId);
   const show = m.status === "live" || m.status === "done";
+  const open = m.status === "live" || m.status === "upcoming"; // a match still being played
+  const leadA = open && m.pointsA > m.pointsB, leadB = open && m.pointsB > m.pointsA;
+  // how the viewer's own side is doing (only for their own match)
+  const myPts = m.b?.id === myId ? m.pointsB : m.pointsA, theirPts = m.b?.id === myId ? m.pointsA : m.pointsB;
+  const tag = !mine ? null : myPts > theirPts ? { t: popup.leadTag, c: "text-pitch" } : myPts < theirPts ? { t: popup.trailTag, c: "text-red" } : { t: popup.evenTag, c: "text-navy/60" };
+  const total = m.pointsA + m.pointsB;
   const card = (
-    <div className={`overflow-hidden rounded-xl border-2 bg-white ${mine ? "border-blue shadow-[0_0_0_3px_rgba(0,56,147,0.2)]" : "border-navy/15"}`}>
-      <TeamRow b={m.a} pts={m.pointsA} win={!!m.winnerId && m.winnerId === m.a?.id} show={show} myId={myId} tbd={tbd} />
+    <div className={`relative overflow-hidden rounded-xl border-2 bg-white ${mine && open ? "card-ring border-blue" : mine ? "border-blue shadow-[0_0_0_3px_rgba(0,56,147,0.2)]" : "border-navy/15"}`}>
+      {mine && open && <span className="card-shine pointer-events-none absolute inset-y-0 -left-1/3 w-1/3" aria-hidden />}
+      <TeamRow b={m.a} pts={m.pointsA} win={!!m.winnerId && m.winnerId === m.a?.id} lead={leadA} show={show} myId={myId} tbd={tbd} />
       <div className="h-px bg-navy/10" />
-      <TeamRow b={m.b} pts={m.pointsB} win={!!m.winnerId && m.winnerId === m.b?.id} show={show} myId={myId} tbd={tbd} />
+      <TeamRow b={m.b} pts={m.pointsB} win={!!m.winnerId && m.winnerId === m.b?.id} lead={leadB} show={show} myId={myId} tbd={tbd} />
+      {open && m.a && m.b && (
+        <>
+          <div className="flex h-1 bg-navy/10" aria-hidden>
+            <span className="bar-grow bg-blue" style={{ width: total ? `${(m.pointsA / total) * 100}%` : "50%", opacity: total ? 1 : 0.25 }} />
+            <span className="bar-grow bg-gold" style={{ width: total ? `${(m.pointsB / total) * 100}%` : "50%", opacity: total ? 1 : 0.25 }} />
+          </div>
+          <div className="flex items-center gap-1.5 bg-navy/[0.03] px-2 py-1 text-[0.62rem] font-bold uppercase tracking-wider">
+            <span className="live-dot" aria-hidden />
+            <span className="text-red">{popup.liveTag}</span>
+            {tag && <span className={tag.c}>· {tag.t}</span>}
+            <span className="nudge-arrow ml-auto text-blue">{popup.details} ›</span>
+          </div>
+        </>
+      )}
     </div>
   );
   if (!m.a || !m.b || m.status === "waiting") return card;
