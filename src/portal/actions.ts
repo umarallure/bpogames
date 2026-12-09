@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { addDay, drawBracket, removeLastDay, setBpoStatus, updateProfile, BRAND_COLORS } from "./db";
 import { getSession } from "./session";
+import { runSync } from "./sync";
 import { supabase } from "./supabase";
 
 const lang = (f: FormData) => (f.get("lang") === "en" ? "en" : "es");
@@ -85,4 +86,18 @@ export async function drawAction(f: FormData) {
   const res = await drawBracket(league);
   revalidatePath(`/${l}/portal`, "layout");
   redirect(`/${l}/portal/admin/bracket?league=${league}&${res.ok ? "msg=drawn" : `err=${res.error}`}`);
+}
+
+export async function syncNowAction(f: FormData) {
+  await assertAdmin();
+  const l = lang(f);
+  let q = "err=sync";
+  try {
+    const r = await runSync(await supabase());
+    q = `synced=${r.leagues.reduce((n, x) => n + x.writes.length, 0)}`;
+  } catch (e) {
+    console.error("sync failed", e);
+  }
+  revalidatePath(`/${l}/portal`, "layout");
+  redirect(`/${l}/portal/admin?${q}`);
 }

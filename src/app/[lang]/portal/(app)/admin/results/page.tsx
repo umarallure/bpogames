@@ -23,7 +23,10 @@ export default async function AdminResults({ params, searchParams }: { params: P
   const label = (m: (typeof playable)[number]) => `${p.rounds[m.round - 1]} · ${teamLabel(m.a!)} vs ${teamLabel(m.b!)} (${m.pointsA}–${m.pointsB})${m.winnerId ? ` · ${p.match.done}` : ""}`;
 
   // suggest the next business day after the last recorded day
+  // a day the sync started (the centre's side is in, the bot's is not) comes first, already filled in
+  const waiting = current?.days.find((d) => d.pending);
   const nextDate = (() => {
+    if (waiting) return waiting.date;
     const last = current?.days.at(-1)?.date;
     if (!last) return ROUND_START[(current?.round ?? 1) - 1];
     const d = new Date(last + "T00:00:00Z");
@@ -76,11 +79,11 @@ export default async function AdminResults({ params, searchParams }: { params: P
                 </label>
                 <label className="font-bold text-navy">
                   {r.sales} · {teamLabel(current.a)}
-                  <input type="number" name="salesA" min={0} step={1} required className={field} />
+                  <input type="number" name="salesA" min={0} step={1} required defaultValue={waiting?.salesA ?? undefined} className={field} />
                 </label>
                 <label className="font-bold text-navy">
                   {r.sales} · {teamLabel(current.b)}
-                  <input type="number" name="salesB" min={0} step={1} required className={field} />
+                  <input type="number" name="salesB" min={0} step={1} required defaultValue={waiting?.salesB ?? undefined} className={field} />
                 </label>
                 <div className="sm:col-span-3">
                   <button className={btnPrimary}>{r.save}</button>
@@ -116,8 +119,8 @@ export default async function AdminResults({ params, searchParams }: { params: P
                     {current.days.map((d) => (
                       <tr key={d.date} className="border-b border-navy/10">
                         <td className="py-2.5 pr-3 font-semibold">{d.date}</td>
-                        <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "a" ? "font-bold" : ""}`}>{d.salesA}</td>
-                        <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "b" ? "font-bold" : ""}`}>{d.salesB}</td>
+                        <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "a" ? "font-bold" : ""}`}>{d.salesA ?? "–"}</td>
+                        <td className={`py-2.5 pr-3 tabular-nums ${d.winner === "b" ? "font-bold" : ""}`}>{d.salesB ?? "–"}</td>
                         <td className="py-2.5 font-semibold">{d.winner === "a" ? teamLabel(current.a!) : d.winner === "b" ? teamLabel(current.b!) : p.dash.tied}</td>
                       </tr>
                     ))}

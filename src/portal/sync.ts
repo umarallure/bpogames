@@ -1,0 +1,77 @@
+// The daily sync: reads yesterday's (and the last few days') real sales per centre from the production database
+// through its read-only `league-sales` function, and records each centre's own side of its current match.
+// Bot sides are never written here; the admin types those.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { fetchLeague, resolve } from "./db";
+import { businessDays, planDays, type DayWrite } from "./syncPlan";
+
+const DEFAULT_URL = "https://agnefzuxoimnmfarqaxz.supabase.co/functions/v1/league-sales";
+
+interface SalesRow {
+  vendor: string;
+  date: string;
+  agent: string;
+  sales: number;
+}
+
+export interface SyncResult {
+  from: string;
+  to: string;
+  dryRun: boolean;
+  leagues: { id: string; center: string; writes: DayWrite[] }[];
+}
+
+const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** Default window: the last 7 days up to and including yesterday. */
+export function defaultWindow(now = Date.now()) {
+  return { from: day(now - 7 * 86400000), to: day(now - 86400000) };
+}
+
+async function fetchSales(from: string, to: string): Promise<SalesRow[]> {
+  const key = process.env.LEAGUE_SALES_KEY;
+  if (!key) throw new Error("LEAGUE_SALES_KEY is not set on the server");
+  const res = await fetch(`${process.env.LEAGUE_SALES_URL || DEFAULT_URL}?from=${from}&to=${to}`, { headers: { "x-league-key": key }, cache: "no-store" });
+  if (!res.ok) throw new Error(`league-sales answered ${res.status}`);
+  return ((await res.json()) as { rows: SalesRow[] }).rows;
+}
+
+export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: string; dryRun?: boolean } = {}): Promise<SyncResult> {
+  const win = defaultWindow();
+  const from = opts.from ?? win.from;
+  const to = opts.to ?? win.to;
+  const dryRun = !!opts.dryRun;
+  const dates = businessDays(from, to);
+
+  const [leagueRes, contactRes, rows] = await Promise.all([
+    sb.from("leagues").select("id"),
+    sb.from("bpo_contacts").select("bpo_id, center"),
+    fetchSales(from, to),
+  ]);
+  if (leagueRes.error || contactRes.error) throw new Error("could not read the leagues");
+  const center = new Map((contactRes.data ?? []).map((c: { bpo_id: string; center: string }) => [c.bpo_id, c.center]));
+
+  const result: SyncResult = { from, to, dryRun, leagues: [] };
+  for (const { id } of leagueRes.data ?? []) {
+    const name = (center.get(id) ?? "").trim().toLowerCase();
+    if (!name) continue; // no centre name to match against production
+    // production's lead_vendor is the centre's name
+    const sales = new Map<string, number>();
+    for (const r of rows) if (r.vendor.trim().toLowerCase() === name) sales.set(r.date, (sales.get(r.date) ?? 0) + r.sales);
+
+    const league = await fetchLeague(sb, id);
+    const dayRes = await sb.from("league_days").select("round, slot, date, source").eq("league_id", id).eq("source", "admin");
+    if (dayRes.error) throw new Error("could not read the days");
+    const adminDays = new Set((dayRes.data ?? []).map((d: { round: number; slot: number; date: string }) => `${d.round}-${d.slot}-${d.date}`));
+
+    const writes = planDays({ leagueId: id, matches: resolve(league), adminDays, sales, dates });
+    result.leagues.push({ id, center: center.get(id) ?? "", writes });
+    if (dryRun || !writes.length) continue;
+    // only the real side's column is sent, so an existing bot side is left as it is
+    const up = await sb.from("league_days").upsert(
+      writes.map((w) => ({ league_id: id, round: w.round, slot: w.slot, date: w.date, [w.side === "a" ? "sales_a" : "sales_b"]: w.sales, source: "sync" })),
+    );
+    if (up.error) throw new Error(`could not save ${id}: ${up.error.message}`);
+  }
+  return result;
+}

@@ -69,7 +69,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
 
       <Card className="mt-6">
         <h2 className="font-display text-2xl font-extrabold uppercase text-navy">{p.dash.daysTitle}</h2>
-        {match && match.days.length ? (
+        {match && match.days.some((d) => !d.pending) ? (
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[30rem] text-left">
               <thead>
@@ -81,7 +81,7 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
                 </tr>
               </thead>
               <tbody>
-                {match.days.map((d) => {
+                {match.days.filter((d) => !d.pending).map((d) => {
                   const mine = side === "a" ? d.rateA : d.rateB;
                   const theirs = side === "a" ? d.rateB : d.rateA;
                   const res = d.winner === "tie" ? "tie" : d.winner === side ? "won" : "lost";

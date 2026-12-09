@@ -1,6 +1,7 @@
 // League data, read and written as the signed-in user: the database's row-level
 // security (supabase/migrations) decides what each account can see and change.
 import { cache } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 
 export type Plan = "academy" | "pro" | "elite";
@@ -30,12 +31,14 @@ export interface Agent {
   shift: "day" | "night";
 }
 
-interface StoredDay {
+// A side's sales is null until it is known: the daily sync fills the real centre's side, and the admin
+// types each bot's. A day with a missing side is "pending" and counts for nobody yet.
+export interface StoredDay {
   date: string;
-  salesA: number;
-  salesB: number;
+  salesA: number | null;
+  salesB: number | null;
 }
-interface StoredMatch {
+export interface StoredMatch {
   id: string;
   round: number; // 1..4
   slot: number; // 0-based inside the round
@@ -47,6 +50,7 @@ interface StoredMatch {
 export interface DayResult extends StoredDay {
   rateA: number;
   rateB: number;
+  pending: boolean;
   winner: "a" | "b" | "tie";
 }
 export type MatchStatus = "waiting" | "upcoming" | "live" | "done";
@@ -67,17 +71,17 @@ export const WIN_POINTS = 3;
 export const LEAGUE_SIZE = 16;
 export const BRAND_COLORS = ["#FCD116", "#003893", "#CE1126", "#14A15B", "#7A3FD1", "#F2740F", "#0E9AA7", "#E5427C"];
 
-interface League {
+export interface League {
   id: string; // the real centre's id
   bpos: Bpo[]; // the 16 teams: the real one first (keyed by its BPO id), then the bots (keyed by their own id)
   matches: StoredMatch[];
   uuid: Map<string, string>; // team key -> league_teams.id, for writing
 }
 
-export const ROUND_START = ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"];
+export { ROUND_START_DATES as ROUND_START } from "./syncPlan";
 
 /* ---------------- resolve bracket ---------------- */
-function resolve(d: League): Match[] {
+export function resolve(d: League): Match[] {
   const byId = new Map<string, Match>();
   const out: Match[] = [];
   const bpo = (id?: string) => (id ? d.bpos.find((b) => b.id === id) : undefined);
@@ -91,14 +95,16 @@ function resolve(d: League): Match[] {
     }
     // the day goes to the side with more sales (the admin sets every bot's number)
     const days: DayResult[] = sm.days.map((x) => {
-      const rateA = a ? x.salesA : 0;
-      const rateB = b ? x.salesB : 0;
-      return { ...x, rateA, rateB, winner: rateA > rateB ? "a" : rateB > rateA ? "b" : "tie" };
+      const pending = x.salesA == null || x.salesB == null;
+      const rateA = a ? (x.salesA ?? 0) : 0;
+      const rateB = b ? (x.salesB ?? 0) : 0;
+      return { ...x, rateA, rateB, pending, winner: pending ? "tie" : rateA > rateB ? "a" : rateB > rateA ? "b" : "tie" };
     });
-    const pointsA = days.filter((x) => x.winner === "a").length;
-    const pointsB = days.filter((x) => x.winner === "b").length;
+    const played = days.filter((x) => !x.pending);
+    const pointsA = played.filter((x) => x.winner === "a").length;
+    const pointsB = played.filter((x) => x.winner === "b").length;
     const winnerId = a && b ? (pointsA >= WIN_POINTS ? a.id : pointsB >= WIN_POINTS ? b.id : undefined) : undefined;
-    const status: MatchStatus = !a || !b ? "waiting" : winnerId ? "done" : days.length ? "live" : "upcoming";
+    const status: MatchStatus = !a || !b ? "waiting" : winnerId ? "done" : played.length ? "live" : "upcoming";
     const m: Match = { id: sm.id, round: sm.round, slot: sm.slot, a, b, days, pointsA, pointsB, winnerId, status };
     byId.set(m.id, m);
     out.push(m);
@@ -149,8 +155,10 @@ interface TeamRow {
 }
 
 /** One centre's private league. A centre can only read its own (row-level security); the admin can read any. */
-const loadLeague = cache(async (leagueId: string): Promise<League> => {
-  const sb = await supabase();
+const loadLeague = cache(async (leagueId: string) => fetchLeague(await supabase(), leagueId));
+
+/** The same, with a client of the caller's choosing (the daily sync reads as the service role). */
+export async function fetchLeague(sb: SupabaseClient, leagueId: string): Promise<League> {
   const [teamRes, matchRes, dayRes, realRes] = await Promise.all([
     sb.from("league_teams").select("id, bpo_id, name, color, icon, agent_count").eq("league_id", leagueId),
     sb.from("league_matches").select("round, slot, a_id, b_id").eq("league_id", leagueId),
@@ -171,7 +179,7 @@ const loadLeague = cache(async (leagueId: string): Promise<League> => {
     if (t.bpo_id && real) bpos.push(toBpo(real)); // live name, colour and crest of the real team
     else bpos.push({ id: k, name: t.name, center: "", city: "", plan: "academy", agentCount: t.agent_count, status: "approved", color: t.color, icon: t.icon, contact: "", email: "", joined: "" });
   }
-  const days = must(dayRes) as { round: number; slot: number; date: string; sales_a: number; sales_b: number }[];
+  const days = must(dayRes) as { round: number; slot: number; date: string; sales_a: number | null; sales_b: number | null }[];
   const matches = (must(matchRes) as { round: number; slot: number; a_id: string | null; b_id: string | null }[]).map((m) => ({
     id: `r${m.round}-${m.slot}`,
     round: m.round,
@@ -181,7 +189,7 @@ const loadLeague = cache(async (leagueId: string): Promise<League> => {
     days: days.filter((d) => d.round === m.round && d.slot === m.slot).map((d) => ({ date: d.date, salesA: d.sales_a, salesB: d.sales_b })),
   }));
   return { id: leagueId, bpos, matches, uuid };
-});
+}
 
 /** The real BPOs (never the bot teams), with contact details only for the BPO itself and the admin. */
 const loadBpos = cache(async (): Promise<Bpo[]> => {
@@ -235,8 +243,8 @@ export async function getLeagueTable(leagueId: string): Promise<TableRow[]> {
       for (const m of matches) {
         const side = m.a?.id === bpo.id ? "a" : m.b?.id === bpo.id ? "b" : null;
         if (!side) continue;
-        for (const d of m.days) {
-          sales += side === "a" ? d.salesA : d.salesB;
+        for (const d of m.days.filter((x) => !x.pending)) {
+          sales += side === "a" ? d.rateA : d.rateB;
           days++;
         }
       }
@@ -282,11 +290,15 @@ export async function addDay(leagueId: string, matchId: string, date: string, sa
   if (!m || !m.a || !m.b) return { ok: false, error: "teams" };
   if (m.winnerId) return { ok: false, error: "decided" };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, error: "date" };
-  if (m.days.some((d) => d.date === date)) return { ok: false, error: "duplicate" };
+  // a day the sync started (real side filled, bot side missing) can be completed; a finished day cannot be re-entered
+  if (m.days.some((d) => d.date === date && !d.pending)) return { ok: false, error: "duplicate" };
   if (!Number.isFinite(salesA) || !Number.isFinite(salesB) || salesA < 0 || salesB < 0) return { ok: false, error: "sales" };
   const sb = await supabase();
   return done(
-    await sb.from("league_days").insert({ league_id: leagueId, round: m.round, slot: m.slot, date, sales_a: Math.round(salesA), sales_b: Math.round(salesB), source: "admin" }).select("date"),
+    await sb
+      .from("league_days")
+      .upsert({ league_id: leagueId, round: m.round, slot: m.slot, date, sales_a: Math.round(salesA), sales_b: Math.round(salesB), source: "admin" })
+      .select("date"),
   );
 }
 
