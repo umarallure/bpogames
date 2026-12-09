@@ -178,3 +178,17 @@ aside :focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .live-dot, .lead-glow, .card-ring, .card-shine, .nudge-arrow, .bar-grow { animation: none; }
 }
+
+@keyframes score-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+@keyframes soft-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.015); filter: brightness(1.12); }
+}
+.score-pulse { animation: score-pulse 1.8s ease-in-out infinite; }
+.soft-pulse { animation: soft-pulse 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .score-pulse, .soft-pulse { animation: none; }
+}
