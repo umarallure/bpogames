@@ -1,5 +1,8 @@
 import { createElement, type ReactNode } from "react";
-import type { Bpo, Match } from "@/portal/db";
+import { WIN_POINTS, type Bpo, type Match } from "@/portal/db";
+import { businessDays, ROUND_START_DATES } from "@/portal/syncPlan";
+import type { PortalDict } from "@/content/portal";
+import { MatchPopup } from "./MatchPopup";
 import { CREST_ICONS } from "./crest-icons";
 
 export function Crest({ bpo, size = 44 }: { bpo: Pick<Bpo, "name" | "color" | "icon">; size?: number }) {
@@ -72,7 +75,7 @@ export const btnGold = "font-display inline-flex items-center justify-center rou
 export const btnSmall = "font-display inline-flex items-center justify-center rounded-lg border-2 border-navy/25 px-3 py-1.5 text-sm font-bold uppercase tracking-wide text-navy transition hover:border-navy hover:bg-navy/5";
 
 /* ---------- bracket ---------- */
-export function BracketView({ matches, rounds, myId, tbd, scrollHint }: { matches: Match[]; rounds: string[]; myId?: string; tbd: string; scrollHint?: string }) {
+export function BracketView({ matches, rounds, myId, tbd, scrollHint, popup, lang }: { matches: Match[]; rounds: string[]; myId?: string; tbd: string; scrollHint?: string; popup: PortalDict["popup"]; lang: string }) {
   // Two halves that meet in the middle: each earlier round is split, first half of its
   // matches on the left, second half on the right (mirrored), with the final between them.
   const final = rounds.length;
@@ -104,7 +107,7 @@ export function BracketView({ matches, rounds, myId, tbd, scrollHint }: { matche
                   <img src="/brand/trophy.svg" alt="" className="mx-auto h-16 w-16" />
                 )}
                 {c.list.map((m) => (
-                  <MatchCard key={m.id} m={m} myId={myId} tbd={tbd} />
+                  <MatchCard key={m.id} m={m} myId={myId} tbd={tbd} popup={popup} lang={lang} />
                 ))}
                 {c.round === final && <div className="h-16" aria-hidden />}
               </div>
@@ -126,14 +129,98 @@ function TeamRow({ b, pts, win, show, myId, tbd }: { b?: Bpo; pts: number; win: 
   );
 }
 
-function MatchCard({ m, myId, tbd }: { m: Match; myId?: string; tbd: string }) {
+function MatchCard({ m, myId, tbd, popup, lang }: { m: Match; myId?: string; tbd: string; popup: PortalDict["popup"]; lang: string }) {
   const mine = !!myId && (m.a?.id === myId || m.b?.id === myId);
   const show = m.status === "live" || m.status === "done";
-  return (
+  const card = (
     <div className={`overflow-hidden rounded-xl border-2 bg-white ${mine ? "border-blue shadow-[0_0_0_3px_rgba(0,56,147,0.2)]" : "border-navy/15"}`}>
       <TeamRow b={m.a} pts={m.pointsA} win={!!m.winnerId && m.winnerId === m.a?.id} show={show} myId={myId} tbd={tbd} />
       <div className="h-px bg-navy/10" />
       <TeamRow b={m.b} pts={m.pointsB} win={!!m.winnerId && m.winnerId === m.b?.id} show={show} myId={myId} tbd={tbd} />
+    </div>
+  );
+  if (!m.a || !m.b || m.status === "waiting") return card;
+  const lastDate = m.days.at(-1)?.date ?? "";
+  return (
+    <MatchPopup report={<MatchReport m={m} myId={myId} popup={popup} lang={lang} />} label={popup.open} close={popup.close} autoKey={mine ? `bpg-report-${m.id}-${lastDate}` : undefined}>
+      {card}
+    </MatchPopup>
+  );
+}
+
+/** The report window: series score, who is behind, and the five days of the match week (from the database). */
+function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string; popup: PortalDict["popup"]; lang: string }) {
+  const a = m.a!, b = m.b!;
+  const meIsB = b.id === myId;
+  const me = meIsB ? b : a, rival = meIsB ? a : b;
+  const myPts = meIsB ? m.pointsB : m.pointsA, rivalPts = meIsB ? m.pointsA : m.pointsB;
+  const played = new Map(m.days.filter((d) => !d.pending).map((d) => [d.date, d]));
+  const start = ROUND_START_DATES[m.round - 1];
+  const week = businessDays(start, new Date(Date.parse(start + "T00:00:00Z") + 6 * 86400000).toISOString().slice(0, 10)).slice(0, 5);
+  // eslint-disable-next-line react-hooks/purity -- a server component, drawn once per request
+  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+  const fmt = new Intl.DateTimeFormat(lang === "es" ? "es-CO" : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const text = (t: string, team: string, n: number) => t.replace("{team}", team).replace("{n}", String(n));
+  const behind = myPts < rivalPts;
+  const line = m.winnerId ? text(popup.done, m.winnerId === me.id ? teamLabel(me) : rival.name, 0) : myPts === rivalPts ? popup.level : behind ? text(popup.behind, teamLabel(me), WIN_POINTS - myPts) : text(popup.ahead, teamLabel(me), WIN_POINTS - myPts);
+  const tone = m.winnerId ? (m.winnerId === me.id ? "bg-pitch" : "bg-red") : myPts === rivalPts ? "bg-blue" : behind ? "bg-red" : "bg-pitch";
+
+  return (
+    <div>
+      <div className="stadium px-5 pb-5 pt-6 text-white">
+        <p className="font-display text-sm font-bold uppercase tracking-[0.22em] text-gold">{popup.title}</p>
+        <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
+          <div className="flex flex-col items-center gap-1.5">
+            <Crest bpo={me} size={48} />
+            <p className="text-sm font-bold leading-tight">{teamLabel(me)}</p>
+          </div>
+          <div className="font-display text-5xl font-extrabold tabular-nums">
+            <span className="text-gold">{myPts}</span>
+            <span className="mx-1.5 text-white/40">:</span>
+            <span>{rivalPts}</span>
+          </div>
+          <div className="flex flex-col items-center gap-1.5">
+            <Crest bpo={rival} size={48} />
+            <p className="text-sm font-bold leading-tight">{teamLabel(rival)}</p>
+          </div>
+        </div>
+        <p className="mt-2 text-center text-xs uppercase tracking-widest text-white/60">{popup.series}</p>
+      </div>
+
+      <div className="p-5">
+        <p className={`popup-nudge rounded-xl px-4 py-3 text-center font-bold leading-snug text-white ${tone}`}>{line}</p>
+
+        <ul className="mt-4 divide-y divide-navy/10">
+          {week.map((date, i) => {
+            const d = played.get(date);
+            const mineWon = d && (meIsB ? d.winner === "b" : d.winner === "a");
+            const theirsWon = d && d.winner !== "tie" && !mineWon;
+            return (
+              <li key={date} className="popup-row flex items-center gap-3 py-2.5" style={{ animationDelay: `${0.15 + i * 0.07}s` }}>
+                <span className="w-24 shrink-0 text-sm font-semibold capitalize text-navy">
+                  {fmt.format(new Date(date + "T00:00:00Z"))}
+                  {date === yesterday && <span className="ml-1 rounded-full bg-gold px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-navy">{popup.yesterday}</span>}
+                </span>
+                {d ? (
+                  <>
+                    <span className="flex-1 text-center font-display text-xl font-extrabold tabular-nums text-navy">
+                      <span className={mineWon ? "text-pitch" : ""}>{meIsB ? d.rateB : d.rateA}</span>
+                      <span className="mx-1.5 text-navy/30">–</span>
+                      <span className={theirsWon ? "text-red" : ""}>{meIsB ? d.rateA : d.rateB}</span>
+                    </span>
+                    <span className={`w-16 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
+                      {mineWon ? "+1 ✓" : theirsWon ? "0" : "="}
+                    </span>
+                  </>
+                ) : (
+                  <span className="flex-1 text-center text-sm text-navy/40">{popup.upcoming}</span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="mt-3 text-center text-xs text-navy/55">{popup.rule}</p>
+      </div>
     </div>
   );
 }

@@ -36,7 +36,7 @@ export default async function AdminBracket({ params, searchParams }: { params: P
       </Card>
       <Card className="mt-6">
         <h2 className="font-display mb-3 text-2xl font-extrabold uppercase text-navy">{d.current}</h2>
-        <BracketView matches={matches} rounds={p.rounds} tbd={p.match.tbd} scrollHint={p.bracket.scroll} />
+        <BracketView matches={matches} rounds={p.rounds} tbd={p.match.tbd} scrollHint={p.bracket.scroll} popup={p.popup} lang={lang} />
       </Card>
     </>
   );
