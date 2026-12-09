@@ -4,6 +4,11 @@ import type { Match } from "./db";
 /** The bot (the centre's opponent) is always this many sales ahead of the centre, so the centre sees it is behind and pushes. */
 export const BOT_LEAD = 1;
 
+/** The league's calendar day (YYYY-MM-DD) for a moment in time: the days follow US Eastern time. */
+export function estDay(t: number): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
+}
+
 export const ROUND_START_DATES = ["2026-12-07", "2026-12-14", "2026-12-21", "2026-12-28"];
 
 export interface DayWrite {

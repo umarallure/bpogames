@@ -3,7 +3,7 @@
 // The bot opposite the centre is written too: always BOT_LEAD sale(s) ahead. Days the admin typed are never touched.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchLeague, resolve } from "./db";
-import { BOT_LEAD, businessDays, planDays, type DayWrite } from "./syncPlan";
+import { BOT_LEAD, businessDays, estDay, planDays, type DayWrite } from "./syncPlan";
 
 const DEFAULT_URL = "https://agnefzuxoimnmfarqaxz.supabase.co/functions/v1/league-sales";
 
@@ -22,9 +22,9 @@ export interface SyncResult {
   leagues: { id: string; center: string; writes: DayWrite[] }[];
 }
 
-const day = (t: number) => new Date(t).toISOString().slice(0, 10);
+const day = estDay; // the league's days follow US Eastern time
 
-/** Default window: the last 7 days up to and including today (today stays open: a draw until it closes). */
+/** Default window: the last 7 days up to and including today (US Eastern). */
 export function defaultWindow(now = Date.now()) {
   return { from: day(now - 7 * 86400000), to: day(now) };
 }
@@ -75,8 +75,8 @@ export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: st
     // the centre's side is its real sales; the bot on the other side is kept BOT_LEAD ahead
     const up = await sb.from("league_days").upsert(
       writes.map((w) => {
-        // a closed day: the bot is BOT_LEAD ahead (with the same transfer-to-sale gap); today it just matches the centre
-        const lead = w.live ? 0 : BOT_LEAD;
+        // the bot is BOT_LEAD ahead (with the same transfer-to-sale gap), today included
+        const lead = BOT_LEAD;
         const bot = { sales: w.sales + lead, transfers: w.transfers + lead };
         const [a, b] = w.side === "a" ? [{ sales: w.sales, transfers: w.transfers }, bot] : [bot, { sales: w.sales, transfers: w.transfers }];
         return { league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: a.sales, sales_b: b.sales, transfers_a: a.transfers, transfers_b: b.transfers, source: "sync" };

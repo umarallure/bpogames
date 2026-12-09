@@ -1,6 +1,6 @@
 import { createElement, type ReactNode } from "react";
 import { WIN_POINTS, type Bpo, type Match } from "@/portal/db";
-import { businessDays, ROUND_START_DATES } from "@/portal/syncPlan";
+import { businessDays, estDay, ROUND_START_DATES } from "@/portal/syncPlan";
 import type { PortalDict } from "@/content/portal";
 import { MatchPopup } from "./MatchPopup";
 import { CREST_ICONS } from "./crest-icons";
@@ -157,8 +157,9 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
   const start = ROUND_START_DATES[m.round - 1];
   const week = businessDays(start, new Date(Date.parse(start + "T00:00:00Z") + 6 * 86400000).toISOString().slice(0, 10)).slice(0, 5);
   // eslint-disable-next-line react-hooks/purity -- a server component, drawn once per request
-  const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-  const today = new Date().toISOString().slice(0, 10);
+  const now = Date.now();
+  const yesterday = estDay(now - 86400000);
+  const today = estDay(now);
   const fmt = new Intl.DateTimeFormat(lang === "es" ? "es-CO" : "en-US", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   const text = (t: string, team: string, n: number) => t.replace("{team}", team).replace("{n}", String(n));
   const mineOf = (d: { rateA: number; rateB: number }) => (meIsB ? d.rateB : d.rateA);
