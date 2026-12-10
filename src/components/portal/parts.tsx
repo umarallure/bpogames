@@ -192,7 +192,10 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
     mySales: sum(mineOf), rivalSales: sum(theirsOf),
   };
   const behind = myPts < rivalPts;
-  const line = m.winnerId ? text(popup.done, m.winnerId === me.id ? teamLabel(me) : rival.name, 0) : myPts === rivalPts ? popup.level : behind ? text(popup.behind, teamLabel(me), WIN_POINTS - myPts) : text(popup.ahead, teamLabel(me), WIN_POINTS - myPts);
+  // days still to play (today included): when the points needed are more than that, just say "keep pushing"
+  const daysLeft = week.filter((x) => x >= today).length;
+  const behindText = WIN_POINTS - myPts > daysLeft ? text(popup.push, teamLabel(me), 0) : text(popup.behind, teamLabel(me), WIN_POINTS - myPts);
+  const line = m.winnerId ? text(popup.done, m.winnerId === me.id ? teamLabel(me) : rival.name, 0) : myPts === rivalPts ? popup.level : behind ? behindText : text(popup.ahead, teamLabel(me), WIN_POINTS - myPts);
   const tone = m.winnerId ? (m.winnerId === me.id ? "bg-pitch" : "bg-red") : myPts === rivalPts ? "bg-blue" : behind ? "bg-red" : "bg-pitch";
 
   return (
@@ -258,8 +261,8 @@ export function MatchReport({ m, myId, popup, lang }: { m: Match; myId?: string;
                         </span>
                       )}
                     </span>
-                    <span className={`w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
-                      {mineWon ? "+1 ✓" : theirsWon ? "0" : popup.draw}
+                    <span className={`w-20 shrink-0 rounded-full px-2 py-0.5 text-center text-xs font-bold ${d.live ? "bg-blue/15 text-blue" : mineWon ? "bg-pitch/15 text-[#0b6b3c]" : theirsWon ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
+                      {d.live ? popup.liveTag : mineWon ? "+1 ✓" : theirsWon ? "0" : popup.draw}
                     </span>
                   </>
                 ) : (

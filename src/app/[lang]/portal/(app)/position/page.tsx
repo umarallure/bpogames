@@ -6,7 +6,7 @@ import { requireBpo } from "@/portal/session";
 import { Card, Crest, MatchReport, PageHead, StatTile, teamLabel } from "@/components/portal/parts";
 import { PendingNotice } from "@/components/portal/Pending";
 import { MatchPopup } from "@/components/portal/MatchPopup";
-import { estDay } from "@/portal/syncPlan";
+import { businessDays, estDay, ROUND_START_DATES } from "@/portal/syncPlan";
 
 const nf = (l: Locale, n: number, d = 1) => new Intl.NumberFormat(l === "es" ? "es-CO" : "en-US", { maximumFractionDigits: d }).format(n);
 
@@ -33,7 +33,8 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
   // eslint-disable-next-line react-hooks/purity -- a server component, drawn once per request
   const today = estDay(Date.now());
   const need = WIN_POINTS - myPts;
-  const bannerText = (open ? (behind ? p.popup.behind : ahead ? p.popup.ahead : p.popup.level) : "").replace("{team}", teamLabel(bpo)).replace("{n}", String(need));
+  const daysLeft = match ? businessDays(today, new Date(Date.parse(ROUND_START_DATES[match.round - 1] + "T00:00:00Z") + 4 * 86400000).toISOString().slice(0, 10)).length : 0;
+  const bannerText = (open ? (behind ? (need > daysLeft ? p.popup.push : p.popup.behind) : ahead ? p.popup.ahead : p.popup.level) : "").replace("{team}", teamLabel(bpo)).replace("{n}", String(need));
 
   return (
     <>
@@ -123,8 +124,8 @@ export default async function Dashboard({ params }: { params: Promise<{ lang: st
                       <td className="py-2.5 pr-3 tabular-nums">{nf(lang, mine, 2)}</td>
                       <td className="py-2.5 pr-3 tabular-nums">{nf(lang, theirs, 2)}</td>
                       <td className="py-2.5">
-                        <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${res === "won" ? "bg-pitch/15 text-[#0b6b3c]" : res === "lost" ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
-                          {p.dash[res === "won" ? "won" : res === "lost" ? "lost" : "tied"]}
+                        <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${d.live ? "bg-blue/15 text-blue" : res === "won" ? "bg-pitch/15 text-[#0b6b3c]" : res === "lost" ? "bg-red/10 text-red" : "bg-navy/10 text-navy/70"}`}>
+                          {d.live ? p.popup.liveTag : p.dash[res === "won" ? "won" : res === "lost" ? "lost" : "tied"]}
                         </span>
                       </td>
                     </tr>

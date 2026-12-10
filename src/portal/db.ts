@@ -3,6 +3,7 @@
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { estDay } from "./syncPlan";
 
 export type Plan = "academy" | "pro" | "elite";
 export type BpoStatus = "approved" | "pending" | "rejected";
@@ -53,6 +54,7 @@ export interface DayResult extends StoredDay {
   rateA: number;
   rateB: number;
   pending: boolean;
+  live: boolean; // today's day (US Eastern) is still being played: it counts for nobody until it ends
   winner: "a" | "b" | "tie";
 }
 export type MatchStatus = "waiting" | "upcoming" | "live" | "done";
@@ -87,6 +89,7 @@ export function resolve(d: League): Match[] {
   const byId = new Map<string, Match>();
   const out: Match[] = [];
   const bpo = (id?: string) => (id ? d.bpos.find((b) => b.id === id) : undefined);
+  const today = estDay(Date.now());
   for (const sm of [...d.matches].sort((x, y) => x.round - y.round || x.slot - y.slot)) {
     let a = bpo(sm.aId), b = bpo(sm.bId);
     if (sm.round > 1) {
@@ -100,13 +103,13 @@ export function resolve(d: League): Match[] {
       const pending = x.salesA == null || x.salesB == null;
       const rateA = a ? (x.salesA ?? 0) : 0;
       const rateB = b ? (x.salesB ?? 0) : 0;
-      return { ...x, rateA, rateB, pending, winner: pending ? "tie" : rateA > rateB ? "a" : rateB > rateA ? "b" : "tie" };
+      return { ...x, rateA, rateB, pending, live: !pending && x.date >= today, winner: pending ? "tie" : rateA > rateB ? "a" : rateB > rateA ? "b" : "tie" };
     });
-    const played = days.filter((x) => !x.pending);
+    const played = days.filter((x) => !x.pending && !x.live); // a day still being played does not score yet
     const pointsA = played.filter((x) => x.winner === "a").length;
     const pointsB = played.filter((x) => x.winner === "b").length;
     const winnerId = a && b ? (pointsA >= WIN_POINTS ? a.id : pointsB >= WIN_POINTS ? b.id : undefined) : undefined;
-    const status: MatchStatus = !a || !b ? "waiting" : winnerId ? "done" : played.length ? "live" : "upcoming";
+    const status: MatchStatus = !a || !b ? "waiting" : winnerId ? "done" : (played.length || days.some((x) => x.live)) ? "live" : "upcoming";
     const m: Match = { id: sm.id, round: sm.round, slot: sm.slot, a, b, days, pointsA, pointsB, winnerId, status };
     byId.set(m.id, m);
     out.push(m);
@@ -247,7 +250,7 @@ export async function getLeagueTable(leagueId: string): Promise<TableRow[]> {
       for (const m of matches) {
         const side = m.a?.id === bpo.id ? "a" : m.b?.id === bpo.id ? "b" : null;
         if (!side) continue;
-        for (const d of m.days.filter((x) => !x.pending)) {
+        for (const d of m.days.filter((x) => !x.pending && !x.live)) {
           sales += side === "a" ? d.rateA : d.rateB;
           days++;
           if (d.winner === side) won++;
