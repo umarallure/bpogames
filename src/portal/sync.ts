@@ -1,6 +1,6 @@
 // The daily sync: reads yesterday's (and the last few days') real sales per centre from the production database
 // through its read-only `league-sales` function, and records each centre's own side of its current match.
-// The bot opposite the centre is written too: always BOT_LEAD sale(s) ahead. Days the admin typed are never touched.
+// The bot opposite the centre is written too: always at least BOT_LEAD sales ahead. Days the admin typed are never touched.
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchLeague, resolve } from "./db";
@@ -25,11 +25,19 @@ export interface SyncResult {
 
 const day = estDay; // the league's days follow US Eastern time
 
-/** A bot's transfers for a day: 1 to 5 above the larger of the centre's transfers and the bot's sales.
- *  Looks random, but is fixed per league and date, so running the sync again does not change it. */
+/** Looks random, but is fixed per key, so running the sync again does not change a day's bot numbers. */
+function roll(key: string, sides: number) {
+  return parseInt(createHash("md5").update(key).digest("hex").slice(0, 7), 16) % sides;
+}
+
+/** A bot's sales for a day: BOT_LEAD to BOT_LEAD+3 above the centre's. */
+function botSales(league: string, date: string, centre: number) {
+  return centre + BOT_LEAD + roll(`sales:${league}:${date}`, 4);
+}
+
+/** A bot's transfers for a day: 1 to 5 above the larger of the centre's transfers and the bot's sales. */
 function botTransfers(league: string, date: string, centre: number, sales: number) {
-  const roll = parseInt(createHash("md5").update(`${league}:${date}`).digest("hex").slice(0, 7), 16) % 5;
-  return Math.max(centre, sales) + 1 + roll;
+  return Math.max(centre, sales) + 1 + roll(`${league}:${date}`, 5);
 }
 
 /** Default window: the last 7 days up to and including today (US Eastern). */
@@ -80,12 +88,12 @@ export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: st
     const writes = planDays({ leagueId: id, matches: resolve(league), adminDays, sales, dates, today: day(Date.now()) });
     result.leagues.push({ id, center: center.get(id) ?? "", writes });
     if (dryRun || !writes.length) continue;
-    // the centre's side is its real sales; the bot on the other side is kept BOT_LEAD ahead
+    // the centre's side is its real sales; the bot on the other side is kept ahead
     const up = await sb.from("league_days").upsert(
       writes.map((w) => {
-        // the bot is BOT_LEAD sale(s) ahead, today included; its transfers vary from day to day
-        const lead = BOT_LEAD;
-        const bot = { sales: w.sales + lead, transfers: botTransfers(id, w.date, w.transfers, w.sales + lead) };
+        // the bot is ahead, today included; its sales and transfers vary from day to day
+        const sold = botSales(id, w.date, w.sales);
+        const bot = { sales: sold, transfers: botTransfers(id, w.date, w.transfers, sold) };
         const [a, b] = w.side === "a" ? [{ sales: w.sales, transfers: w.transfers }, bot] : [bot, { sales: w.sales, transfers: w.transfers }];
         return { league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: a.sales, sales_b: b.sales, transfers_a: a.transfers, transfers_b: b.transfers, source: "sync" };
       }),

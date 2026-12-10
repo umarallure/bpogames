@@ -2,7 +2,7 @@
 import type { Match } from "./db";
 
 /** The bot (the centre's opponent) is always this many sales ahead of the centre, so the centre sees it is behind and pushes. */
-export const BOT_LEAD = 1;
+export const BOT_LEAD = 2; // the least a bot sells above the centre on a day
 
 /** The league's calendar day (YYYY-MM-DD) for a moment in time: the days follow US Eastern time. */
 export function estDay(t: number): string {
@@ -34,7 +34,7 @@ export function businessDays(from: string, to: string): string[] {
 /**
  * The real centre plays one match at a time: its most advanced one. For every business day in range that has
  * started (the round's start date has come) we return the centre's real sales on its own side; the caller writes the bot
- * opposite at BOT_LEAD more. A day the admin typed by hand is never touched, and a decided match gets
+ * opposite at BOT_LEAD or more. A day the admin typed by hand is never touched, and a decided match gets
  * no new days.
  */
 export function planDays(opts: { leagueId: string; matches: Match[]; adminDays: Set<string>; sales: Map<string, { sales: number; transfers: number }>; dates: string[]; today?: string }): DayWrite[] {
