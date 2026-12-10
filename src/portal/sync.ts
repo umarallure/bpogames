@@ -1,6 +1,7 @@
 // The daily sync: reads yesterday's (and the last few days') real sales per centre from the production database
 // through its read-only `league-sales` function, and records each centre's own side of its current match.
 // The bot opposite the centre is written too: always BOT_LEAD sale(s) ahead. Days the admin typed are never touched.
+import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchLeague, resolve } from "./db";
 import { BOT_LEAD, businessDays, estDay, planDays, type DayWrite } from "./syncPlan";
@@ -23,6 +24,13 @@ export interface SyncResult {
 }
 
 const day = estDay; // the league's days follow US Eastern time
+
+/** A bot's transfers for a day: 1 to 5 above the larger of the centre's transfers and the bot's sales.
+ *  Looks random, but is fixed per league and date, so running the sync again does not change it. */
+function botTransfers(league: string, date: string, centre: number, sales: number) {
+  const roll = parseInt(createHash("md5").update(`${league}:${date}`).digest("hex").slice(0, 7), 16) % 5;
+  return Math.max(centre, sales) + 1 + roll;
+}
 
 /** Default window: the last 7 days up to and including today (US Eastern). */
 export function defaultWindow(now = Date.now()) {
@@ -75,9 +83,9 @@ export async function runSync(sb: SupabaseClient, opts: { from?: string; to?: st
     // the centre's side is its real sales; the bot on the other side is kept BOT_LEAD ahead
     const up = await sb.from("league_days").upsert(
       writes.map((w) => {
-        // the bot is BOT_LEAD ahead (with the same transfer-to-sale gap), today included
+        // the bot is BOT_LEAD sale(s) ahead, today included; its transfers vary from day to day
         const lead = BOT_LEAD;
-        const bot = { sales: w.sales + lead, transfers: w.transfers + lead };
+        const bot = { sales: w.sales + lead, transfers: botTransfers(id, w.date, w.transfers, w.sales + lead) };
         const [a, b] = w.side === "a" ? [{ sales: w.sales, transfers: w.transfers }, bot] : [bot, { sales: w.sales, transfers: w.transfers }];
         return { league_id: id, round: w.round, slot: w.slot, date: w.date, sales_a: a.sales, sales_b: b.sales, transfers_a: a.transfers, transfers_b: b.transfers, source: "sync" };
       }),
